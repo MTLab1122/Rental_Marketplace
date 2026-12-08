@@ -510,7 +510,7 @@ ${propertyUrls}
     const canonicalUrl = `https://rentalpeshawar.pk/properties/${property.slug || property.id}`;
     const deepLink = `rentalpeshawar://property/${property.id}`;
 
-    const text = `🏠 ${property.title}\n📍 Locality: ${property.locality?.name || 'Peshawar'}\n💰 Rent: ${rentFormatted}\n🎓 Eligibility: ${property.eligibility.replace('_', ' ')}\n\nCheck details on Rental Peshawar:\n${canonicalUrl}`;
+    const text = `${property.title}\nLocality: ${property.locality?.name || 'Peshawar'}\nRent: ${rentFormatted}\nEligibility: ${property.eligibility.replace('_', ' ')}\n\nCheck details on PeshawarRent:\n${canonicalUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
 
     return {

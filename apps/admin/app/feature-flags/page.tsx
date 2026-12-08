@@ -42,7 +42,7 @@ export default function FeatureFlagsPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>🚩</span> Feature Flags & Operational Toggles
+            Feature Flags & Operational Toggles
           </h1>
           <p className="text-sm text-slate-400">
             Dynamically enable or disable experimental features, security checks, and third-party
@@ -83,14 +83,16 @@ export default function FeatureFlagsPage() {
                     </p>
                   </div>
                   <button
+                    type="button"
+                    aria-label={`Toggle ${flag.key}`}
                     onClick={() => handleToggle(flag)}
                     disabled={isProcessing}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-md border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                       flag.enabled ? 'bg-emerald-600' : 'bg-slate-700'
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-sm bg-white shadow ring-0 transition duration-200 ease-in-out ${
                         flag.enabled ? 'translate-x-5' : 'translate-x-0'
                       }`}
                     />

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/constants/peshawar_constants.dart';
+import '../../../../core/models/onboarding_model.dart';
 import '../../../../core/models/user_model.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/application/providers/auth_provider.dart';
+import '../../application/providers/onboarding_provider.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -14,146 +15,236 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  TenantType _selectedType = TenantType.student;
+  // Logical onboarding steps:
+  // 0: Welcome choice (Landlord vs Renter)
+  // 1: Renter category (Student, Family, Job Holder, Short Stay)
+  // 2: Job holder accommodation type
+  // 3: Short stay reason
+  // 4: Short stay duration & custom dates
+  // 5: Consent & progressive preferences / review
+  int _step = 0;
+
+  PrimaryIntent? _primaryIntent;
+  TenantType? _renterCategory;
+  GenderAccommodationPreference? _genderPref;
+  ShortStayReason? _shortStayReason;
+  final TextEditingController _customReasonCtrl = TextEditingController();
+  StayDurationPreset? _durationPreset;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  int? _customNights;
+  bool _consentGranted = false;
+  final TextEditingController _budgetCtrl = TextEditingController();
+  final TextEditingController _localitiesCtrl = TextEditingController();
+  String? _validationError;
+
+  @override
+  void dispose() {
+    _customReasonCtrl.dispose();
+    _budgetCtrl.dispose();
+    _localitiesCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectLandlordIntent() async {
+    await ref.read(onboardingProvider.notifier).submitIntent(
+          primaryIntent: PrimaryIntent.landlord,
+        );
+    final storage = ref.read(secureStorageProvider);
+    await storage.setOnboardingCompleted(true);
+    if (mounted) context.go('/landlord');
+  }
+
+  Future<void> _selectCategory(TenantType category) async {
+    setState(() {
+      _primaryIntent = PrimaryIntent.renter;
+      _renterCategory = category;
+      _validationError = null;
+    });
+
+    await ref.read(authProvider.notifier).switchTenantType(category);
+
+    if (category == TenantType.jobHolder) {
+      setState(() => _step = 2);
+      return;
+    }
+    if (category == TenantType.shortStay) {
+      setState(() => _step = 3);
+      return;
+    }
+
+    await ref.read(onboardingProvider.notifier).submitIntent(
+          primaryIntent: PrimaryIntent.renter,
+          renterCategory: category,
+        );
+    setState(() => _step = 5);
+  }
+
+  Future<void> _submitGenderPreference(GenderAccommodationPreference pref) async {
+    setState(() {
+      _genderPref = pref;
+      _validationError = null;
+    });
+    await ref.read(onboardingProvider.notifier).submitIntent(
+          primaryIntent: PrimaryIntent.renter,
+          renterCategory: TenantType.jobHolder,
+          genderPreference: pref,
+        );
+    setState(() => _step = 5);
+  }
+
+  void _advanceFromReason() {
+    final err = OnboardingValidationHelper.validateStayReason(
+      _shortStayReason,
+      _customReasonCtrl.text,
+    );
+    if (err != null) {
+      setState(() => _validationError = err);
+      return;
+    }
+    setState(() {
+      _validationError = null;
+      _step = 4;
+    });
+  }
+
+  Future<void> _advanceFromDuration() async {
+    if (_durationPreset == null) {
+      setState(() => _validationError = 'Select how long you need to stay.');
+      return;
+    }
+
+    final today = DateTime.now();
+    DateTime start = _startDate ?? today;
+    DateTime end;
+    int nights;
+
+    if (_durationPreset == StayDurationPreset.custom) {
+      final dateErr = OnboardingValidationHelper.validateCustomStayDates(
+        today: today,
+        startDate: _startDate,
+        endDate: _endDate,
+        nights: _customNights,
+      );
+      if (dateErr != null) {
+        setState(() => _validationError = dateErr);
+        return;
+      }
+      start = _startDate!;
+      end = _endDate!;
+      nights = end.difference(start).inDays;
+    } else {
+      nights = _durationPreset!.presetNights ?? 1;
+      end = start.add(Duration(days: nights));
+    }
+
+    setState(() => _validationError = null);
+
+    await ref.read(onboardingProvider.notifier).submitIntent(
+          primaryIntent: PrimaryIntent.renter,
+          renterCategory: TenantType.shortStay,
+          shortStayReason: _shortStayReason,
+          customReasonExplanation: _shortStayReason == ShortStayReason.otherValidReason
+              ? _customReasonCtrl.text.trim()
+              : null,
+          stayDurationPreset: _durationPreset,
+          stayStartDate: start.toIso8601String().substring(0, 10),
+          stayEndDate: end.toIso8601String().substring(0, 10),
+          stayNights: nights,
+        );
+
+    setState(() => _step = 5);
+  }
+
+  Future<void> _finishOnboarding({bool skipOptional = false}) async {
+    if (!skipOptional && !_consentGranted) {
+      setState(() {
+        _validationError =
+            'Please accept the consent notice to personalize recommendations, or tap Skip.';
+      });
+      return;
+    }
+
+    final notifier = ref.read(onboardingProvider.notifier);
+    if (_consentGranted) {
+      final budget = int.tryParse(_budgetCtrl.text.trim());
+      notifier.updateDraft(
+        ref.read(onboardingProvider).draft.copyWith(
+              consentGranted: true,
+              maxMonthlyRentPkr:
+                  _renterCategory != TenantType.shortStay ? budget : null,
+              maxNightlyBudgetPkr:
+                  _renterCategory == TenantType.shortStay ? budget : null,
+            ),
+      );
+      await notifier.savePreferencesAndLoadRecommendations();
+    }
+
+    final storage = ref.read(secureStorageProvider);
+    await storage.setOnboardingCompleted(true);
+    if (mounted) context.go('/');
+  }
 
   @override
   Widget build(BuildContext context) {
+    final onboardingState = ref.watch(onboardingProvider);
+
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('RentPeshawar Onboarding'),
+        leading: _step > 0
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () {
+                  setState(() {
+                    _validationError = null;
+                    if (_step == 2 || _step == 3) {
+                      _step = 1;
+                    } else if (_step == 4) {
+                      _step = 3;
+                    } else if (_step == 5) {
+                      if (_renterCategory == TenantType.jobHolder) {
+                        _step = 2;
+                      } else if (_renterCategory == TenantType.shortStay) {
+                        _step = 4;
+                      } else {
+                        _step = 1;
+                      }
+                    } else {
+                      _step = 0;
+                    }
+                  });
+                },
+              )
+            : null,
+      ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 20),
-              // App Icon & City Badge
-              Center(
-                child: Container(
-                  width: 64,
-                  height: 64,
+              if (_validationError != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryEmerald,
-                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.shade300),
                   ),
-                  child: const Icon(Icons.location_city,
-                      color: Colors.white, size: 36),
+                  child: Text(
+                    _validationError!,
+                    style: TextStyle(color: Colors.red.shade900, fontWeight: FontWeight.w600),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                PeshawarConstants.appName,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textDark,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Verified Rentals Across Peshawar, KP',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 36),
 
-              const Text(
-                'Select Your Profile Mode',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textDark,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'To maintain a safe and comfortable marketplace, student and family rentals are strictly separated.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 20),
-
-              // Student Mode Card
-              _buildModeOption(
-                type: TenantType.student,
-                title: 'Student Mode',
-                subtitle:
-                    'Hostels, shared flats, and single rooms near University Town, UOP, and medical colleges.',
-                icon: Icons.school,
-                isSelected: _selectedType == TenantType.student,
-                accentColor: AppTheme.studentsOnlyText,
-                bgColor: AppTheme.studentsOnlyBg,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Family Mode Card
-              _buildModeOption(
-                type: TenantType.family,
-                title: 'Family Mode',
-                subtitle:
-                    'Full houses, portions, and residential apartments in Hayatabad, Cantt, and gated communities.',
-                icon: Icons.family_restroom,
-                isSelected: _selectedType == TenantType.family,
-                accentColor: AppTheme.familiesOnlyText,
-                bgColor: AppTheme.familiesOnlyBg,
-              ),
-
-              const Spacer(),
-
-              // Locality Highlight Strip
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.verified,
-                        size: 18, color: AppTheme.primaryEmerald),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '15 Peshawar municipal localities geo-fenced & verified.',
-                        style: TextStyle(
-                            fontSize: 12, color: Colors.grey.shade700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Continue Button
-              ElevatedButton(
-                onPressed: () async {
-                  await ref
-                      .read(authProvider.notifier)
-                      .switchTenantType(_selectedType);
-                  final storage = ref.read(secureStorageProvider);
-                  await storage.setOnboardingCompleted(true);
-                  if (context.mounted) {
-                    context.go('/');
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryEmerald,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  'Explore Rentals',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              ),
-              const SizedBox(height: 10),
+              if (_step == 0) _buildWelcomeStep(),
+              if (_step == 1) _buildCategoryStep(),
+              if (_step == 2) _buildGenderStep(),
+              if (_step == 3) _buildShortStayReasonStep(),
+              if (_step == 4) _buildShortStayDurationStep(),
+              if (_step == 5) _buildPreferencesConsentStep(onboardingState),
             ],
           ),
         ),
@@ -161,78 +252,282 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildModeOption({
-    required TenantType type,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool isSelected,
-    required Color accentColor,
-    required Color bgColor,
-  }) {
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedType = type;
-        });
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected ? bgColor.withValues(alpha: 0.4) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? accentColor : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
+  Widget _buildWelcomeStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Find the right place for your stay in Peshawar',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Choose whether you are listing a property or looking for student, family, professional, or short-stay accommodation.',
+          style: TextStyle(fontSize: 14, color: AppTheme.textMuted, height: 1.5),
+        ),
+        const SizedBox(height: 24),
+        ElevatedButton(
+          onPressed: () {
+            setState(() {
+              _primaryIntent = PrimaryIntent.renter;
+              _step = 1;
+            });
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F766E),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Text('I am looking for a place to stay'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: _selectLandlordIntent,
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Text('I am a landlord'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCategoryStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Select your stay category',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Only properties matching your selected category will appear.',
+          style: TextStyle(color: AppTheme.textMuted),
+        ),
+        const SizedBox(height: 16),
+        ...TenantType.values.map(
+          (cat) => Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              title: Text(cat.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _selectCategory(cat),
+            ),
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: accentColor, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected ? accentColor : AppTheme.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                        fontSize: 12, color: Colors.grey.shade600, height: 1.3),
-                  ),
-                ],
-              ),
-            ),
-            Radio<TenantType>(
-              value: type,
-              groupValue: _selectedType,
-              activeColor: accentColor,
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _selectedType = val);
-                }
-              },
-            ),
-          ],
+      ],
+    );
+  }
+
+  Widget _buildGenderStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Which accommodation type do you need?',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
-      ),
+        const SizedBox(height: 8),
+        const Text(
+          'Used strictly for residence eligibility rules. Never inferred from your name or account profile.',
+          style: TextStyle(color: AppTheme.textMuted),
+        ),
+        const SizedBox(height: 16),
+        ...GenderAccommodationPreference.values.map(
+          (pref) => Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              title: Text(pref.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+              selected: _genderPref == pref,
+              onTap: () => _submitGenderPreference(pref),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildShortStayReasonStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'What is the reason for your stay in Peshawar?',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        ...ShortStayReason.values.map(
+          (reason) => RadioListTile<ShortStayReason>(
+            title: Text(reason.label),
+            value: reason,
+            groupValue: _shortStayReason,
+            onChanged: (val) => setState(() => _shortStayReason = val),
+          ),
+        ),
+        if (_shortStayReason == ShortStayReason.otherValidReason)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: TextField(
+              controller: _customReasonCtrl,
+              maxLength: 300,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Explain your stay reason (required)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: _advanceFromReason,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F766E),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Text('Continue to stay duration'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildShortStayDurationStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'How long do you need to stay?',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        ...StayDurationPreset.values.map(
+          (preset) => RadioListTile<StayDurationPreset>(
+            title: Text(preset.label),
+            value: preset,
+            groupValue: _durationPreset,
+            onChanged: (val) => setState(() => _durationPreset = val),
+          ),
+        ),
+        if (_durationPreset == StayDurationPreset.custom) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate: _startDate ?? DateTime.now(),
+                    );
+                    if (picked != null) setState(() => _startDate = picked);
+                  },
+                  child: Text(
+                    _startDate == null
+                        ? 'Start Date'
+                        : _startDate!.toIso8601String().substring(0, 10),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: _startDate ?? DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate: _endDate ?? (_startDate ?? DateTime.now()).add(const Duration(days: 1)),
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        _endDate = picked;
+                        if (_startDate != null) {
+                          _customNights = picked.difference(_startDate!).inDays;
+                        }
+                      });
+                    }
+                  },
+                  child: Text(
+                    _endDate == null
+                        ? 'End Date'
+                        : _endDate!.toIso8601String().substring(0, 10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_customNights != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Computed stay length: $_customNights nights'),
+            ),
+        ],
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: _advanceFromDuration,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F766E),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Text('Continue to preferences'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreferencesConsentStep(OnboardingState onboardingState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Optional personalized preferences',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+        CheckboxListTile(
+          value: _consentGranted,
+          onChanged: (v) => setState(() => _consentGranted = v ?? false),
+          title: const Text('Personalize my Peshawar rental matches'),
+          subtitle: const Text(
+            'We use your preferences to show relevant rental options. You can update or delete your preferences at any time.',
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _budgetCtrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: _renterCategory == TenantType.shortStay
+                ? 'Optional max budget per night (PKR)'
+                : 'Optional max monthly rent (PKR)',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        ElevatedButton(
+          onPressed: onboardingState.isLoading ? null : () => _finishOnboarding(skipOptional: false),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F766E),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          child: const Text('Save preferences and continue'),
+        ),
+        const SizedBox(height: 10),
+        TextButton(
+          onPressed: () => _finishOnboarding(skipOptional: true),
+          child: const Text('Skip optional preferences'),
+        ),
+      ],
     );
   }
 }

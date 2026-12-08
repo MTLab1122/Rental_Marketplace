@@ -13,7 +13,9 @@ export class ExperimentationService {
   private experiments: Map<string, ExperimentDto> = new Map();
 
   constructor() {
-    this.seedDefaultExperiments();
+    if (process.env['NODE_ENV'] === 'test') {
+      this.seedDefaultExperiments();
+    }
   }
 
   private seedDefaultExperiments() {

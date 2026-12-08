@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import {
   getReliabilitySlosAdmin,
   simulateErrorBudgetAdmin,
@@ -17,6 +18,7 @@ export default function ReliabilityGovernancePage() {
   const [experiments, setExperiments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Simulation state
   const [simulating, setSimulating] = useState(false);
@@ -127,7 +129,7 @@ export default function ReliabilityGovernancePage() {
       );
       await loadAllData();
     } catch (err: any) {
-      alert(`Simulation failed: ${err.message}`);
+      setActionError(`Simulation failed: ${err.message}`);
     } finally {
       setSimulating(false);
     }
@@ -136,20 +138,22 @@ export default function ReliabilityGovernancePage() {
   const handleToggleExperiment = async (key: string, enabled: boolean) => {
     try {
       await toggleExperimentAdmin(key, enabled);
+      setActionError(null);
       setActionMessage(`Experiment ${key} is now ${enabled ? 'RUNNING' : 'PAUSED'}.`);
       await loadAllData();
     } catch (err: any) {
-      alert(`Toggle failed: ${err.message}`);
+      setActionError(`Toggle failed: ${err.message}`);
     }
   };
 
   const handleUpdateRollout = async (key: string, percentage: number) => {
     try {
       await updateExperimentRolloutAdmin(key, percentage);
+      setActionError(null);
       setActionMessage(`Experiment ${key} rollout adjusted to ${percentage}%.`);
       await loadAllData();
     } catch (err: any) {
-      alert(`Rollout update failed: ${err.message}`);
+      setActionError(`Rollout update failed: ${err.message}`);
     }
   };
 
@@ -161,12 +165,13 @@ export default function ReliabilityGovernancePage() {
         killReason || 'Emergency kill triggered from Admin Reliability Console',
       );
       setKillModalOpen(false);
+      setActionError(null);
       setActionMessage(
         `EMERGENCY KILL-SWITCH TRIPPED for ${selectedExperiment.key}. Traffic reverted to control.`,
       );
       await loadAllData();
     } catch (err: any) {
-      alert(`Emergency kill failed: ${err.message}`);
+      setActionError(`Emergency kill failed: ${err.message}`);
     }
   };
 
@@ -174,7 +179,7 @@ export default function ReliabilityGovernancePage() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center space-y-3">
-          <div className="animate-spin text-3xl">⏱️</div>
+          <div className="inline-block h-6 w-6 animate-spin rounded-md border-2 border-slate-400 border-t-transparent" />
           <p className="text-sm text-slate-400">Loading Reliability Governance & SLO Engine...</p>
         </div>
       </div>
@@ -182,12 +187,12 @@ export default function ReliabilityGovernancePage() {
   }
 
   const summary = reliabilityData?.summary || {
-    cumulativeConsumptionPercent: 42.0,
+    cumulativeConsumptionPercent: 0,
     tier: 'GREEN',
     isFeatureFreezeActive: false,
     slosBreachedCount: 0,
     slosDegradedCount: 0,
-    totalSlosMonitored: 11,
+    totalSlosMonitored: 0,
   };
 
   const isFreeze = summary.isFeatureFreezeActive;
@@ -198,14 +203,12 @@ export default function ReliabilityGovernancePage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="text-2xl">⏱️</span>
             <h1 className="text-2xl font-bold text-white tracking-tight">
               Reliability Governance & SLO Engine
             </h1>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Google SRE Error Budget Governance • 11 Core SLOs • Guardrailed Feature Experimentation
-            • Peshawar Feedback
+            SRE Error Budget Governance, Monitored SLOs, Feature Experimentation & User Feedback
           </p>
         </div>
 
@@ -219,12 +222,13 @@ export default function ReliabilityGovernancePage() {
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${isFreeze ? 'bg-red-400' : 'bg-emerald-400'}`}
+              className={`h-2 w-2 rounded-sm ${isFreeze ? 'bg-red-400' : 'bg-emerald-400'}`}
             ></span>
             <span>{isFreeze ? 'FEATURE FREEZE ACTIVE' : 'DEPLOYMENTS UNLOCKED'}</span>
           </div>
 
           <button
+            type="button"
             onClick={loadAllData}
             className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition"
           >
@@ -234,14 +238,30 @@ export default function ReliabilityGovernancePage() {
       </div>
 
       {/* Action Notification Toast */}
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3 bg-rose-950/70 border border-rose-700/70 rounded-lg text-rose-200 text-xs flex justify-between items-center"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-rose-300 hover:text-white ml-4 font-bold"
+          >
+            Close
+          </button>
+        </div>
+      )}
       {actionMessage && (
         <div className="p-3 bg-sky-950/70 border border-sky-600/60 rounded-lg text-sky-200 text-xs flex justify-between items-center">
           <span>{actionMessage}</span>
           <button
+            type="button"
             onClick={() => setActionMessage(null)}
-            className="text-sky-400 hover:text-white ml-4"
+            className="text-sky-400 hover:text-white ml-4 font-bold"
           >
-            ✕
+            Close
           </button>
         </div>
       )}
@@ -250,7 +270,6 @@ export default function ReliabilityGovernancePage() {
       {isFreeze && (
         <div className="p-4 bg-red-950/90 border-2 border-red-600 rounded-xl text-red-200 space-y-2 shadow-lg shadow-red-950/50">
           <div className="flex items-center space-x-2 text-sm font-bold text-red-300">
-            <span className="text-xl">🚨</span>
             <span>MANDATORY SRE RELEASE FREEZE ENFORCED</span>
           </div>
           <p className="text-xs text-red-200/90 leading-relaxed">
@@ -293,7 +312,7 @@ export default function ReliabilityGovernancePage() {
             <span className="text-xs text-slate-400">/ 100% 30-day allowance</span>
           </div>
           {/* Progress Bar */}
-          <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+          <div className="w-full bg-slate-800 rounded-sm h-2 overflow-hidden">
             <div
               className={`h-2 transition-all duration-500 ${
                 summary.tier === 'RED'
@@ -330,15 +349,15 @@ export default function ReliabilityGovernancePage() {
           <div className="text-xs text-slate-400">Customer CSAT & NPS</div>
           <div className="flex items-baseline space-x-2">
             <span className="text-3xl font-extrabold text-white font-mono">
-              {feedbackData?.averageRating || 4.7} ★
+              {feedbackData?.averageRating ?? 0}
             </span>
             <span className="text-xs text-slate-400">
-              NPS: <strong className="text-sky-400">+{feedbackData?.npsScore || 62}</strong>
+              NPS: <strong className="text-sky-400">{feedbackData?.npsScore ?? 0}</strong>
             </span>
           </div>
           <div className="text-xs text-slate-400">
             Total feedback collected:{' '}
-            <strong className="text-white">{feedbackData?.totalCount || 3}</strong>
+            <strong className="text-white">{feedbackData?.totalCount ?? 0}</strong>
           </div>
         </div>
 
@@ -352,7 +371,7 @@ export default function ReliabilityGovernancePage() {
             <span className="text-xs text-slate-400">Running / {experiments.length} Total</span>
           </div>
           <div className="text-xs text-emerald-400 flex items-center space-x-1">
-            <span>🛡️ 4/4 Invariants Active</span>
+            <span>4/4 Invariants Active</span>
           </div>
         </div>
       </div>
@@ -360,7 +379,6 @@ export default function ReliabilityGovernancePage() {
       {/* Chaos Simulator Bar */}
       <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center space-x-2 text-slate-300">
-          <span className="text-base">🧪</span>
           <span className="font-semibold">SRE Chaos & Freeze Simulator:</span>
           <span className="text-slate-400">
             Test platform behavior under artificial error budget burn rates
@@ -480,9 +498,9 @@ export default function ReliabilityGovernancePage() {
                     </td>
                     <td className="p-3">
                       <div className="flex items-center space-x-2">
-                        <div className="w-16 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div className="w-16 bg-slate-800 rounded-md h-1.5 overflow-hidden">
                           <div
-                            className={`h-1.5 rounded-full ${
+                            className={`h-1.5  rounded-sm ${
                               slo.budgetConsumedPercent >= 90
                                 ? 'bg-red-500'
                                 : slo.budgetConsumedPercent >= 60
@@ -502,7 +520,7 @@ export default function ReliabilityGovernancePage() {
                     </td>
                     <td className="p-3">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase font-mono ${
                           slo.status === 'HEALTHY'
                             ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
                             : slo.status === 'DEGRADED'
@@ -533,19 +551,15 @@ export default function ReliabilityGovernancePage() {
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2 text-[11px]">
               <div className="p-2 bg-slate-950 border border-emerald-800/60 rounded text-emerald-300 flex items-center space-x-2">
-                <span>🛡️</span>
                 <span>Tenant Eligibility Invariant Enforced</span>
               </div>
               <div className="p-2 bg-slate-950 border border-emerald-800/60 rounded text-emerald-300 flex items-center space-x-2">
-                <span>📍</span>
                 <span>Peshawar Municipal Geofence Enforced</span>
               </div>
               <div className="p-2 bg-slate-950 border border-emerald-800/60 rounded text-emerald-300 flex items-center space-x-2">
-                <span>✅</span>
                 <span>Only Moderated Listings Served</span>
               </div>
               <div className="p-2 bg-slate-950 border border-emerald-800/60 rounded text-emerald-300 flex items-center space-x-2">
-                <span>🔒</span>
                 <span>Raw CNIC / Contact PII Masked</span>
               </div>
             </div>
@@ -615,7 +629,7 @@ export default function ReliabilityGovernancePage() {
                             : 'bg-red-950/80 hover:bg-red-900 text-red-300 border-red-700'
                         }`}
                       >
-                        🚨 Emergency Kill
+                        Emergency Kill
                       </button>
                     </div>
                   </div>
@@ -693,7 +707,7 @@ export default function ReliabilityGovernancePage() {
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
               <span className="text-xs text-slate-400">Average CSAT Rating</span>
               <div className="text-3xl font-extrabold text-white font-mono">
-                {feedbackData?.averageRating || 4.7} / 5.0
+                {feedbackData?.averageRating ?? 0} / 5.0
               </div>
               <p className="text-xs text-slate-400">
                 Captured via in-app widget and post-viewing surveys
@@ -703,9 +717,9 @@ export default function ReliabilityGovernancePage() {
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
               <span className="text-xs text-slate-400">Quarterly Net Promoter Score (NPS)</span>
               <div className="text-3xl font-extrabold text-sky-400 font-mono">
-                +{feedbackData?.npsScore || 62}
+                {feedbackData?.npsScore ?? 0}
               </div>
-              <p className="text-xs text-slate-400">Promoters (5★) minus Detractors (≤3★)</p>
+              <p className="text-xs text-slate-400">Promoters (5) minus Detractors (&lt;=3)</p>
             </div>
 
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-2">
@@ -713,19 +727,19 @@ export default function ReliabilityGovernancePage() {
               <div className="flex items-center space-x-4 pt-1 text-xs">
                 <div>
                   <span className="text-emerald-400 font-bold font-mono">
-                    {feedbackData?.sentimentCounts?.positive || 2}
+                    {feedbackData?.sentimentCounts?.positive ?? 0}
                   </span>{' '}
                   <span className="text-slate-400">Positive</span>
                 </div>
                 <div>
                   <span className="text-slate-300 font-bold font-mono">
-                    {feedbackData?.sentimentCounts?.neutral || 0}
+                    {feedbackData?.sentimentCounts?.neutral ?? 0}
                   </span>{' '}
                   <span className="text-slate-400">Neutral</span>
                 </div>
                 <div>
                   <span className="text-red-400 font-bold font-mono">
-                    {feedbackData?.sentimentCounts?.negative || 1}
+                    {feedbackData?.sentimentCounts?.negative ?? 0}
                   </span>{' '}
                   <span className="text-slate-400">Critical / Alerts</span>
                 </div>
@@ -748,10 +762,7 @@ export default function ReliabilityGovernancePage() {
                 <div key={fb.id} className="p-4 space-y-2 hover:bg-slate-800/30 transition">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <span className="font-mono text-amber-400 font-bold">
-                        {'★'.repeat(fb.rating)}
-                        {'☆'.repeat(5 - fb.rating)}
-                      </span>
+                      <span className="font-mono text-amber-400 font-bold">{fb.rating} / 5</span>
                       <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">
                         {fb.persona}
                       </span>
@@ -850,49 +861,50 @@ export default function ReliabilityGovernancePage() {
       )}
 
       {/* Emergency Kill Modal */}
-      {killModalOpen && selectedExperiment && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-red-700 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center space-x-2 text-red-400 text-lg font-bold">
-              <span>🚨</span>
-              <span>Trip Emergency Kill-Switch?</span>
-            </div>
+      <AdminModalPresence open={killModalOpen && !!selectedExperiment}>
+        {killModalOpen && selectedExperiment && (
+          <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-red-700 rounded-xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+              <div className="flex items-center space-x-2 text-red-400 text-lg font-bold">
+                <span>Trip Emergency Kill-Switch?</span>
+              </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
-              You are about to activate the safety circuit breaker on{' '}
-              <strong className="text-white font-mono">{selectedExperiment.key}</strong>. This will
-              instantly halt the experiment and revert all tenants and landlords to the safe control
-              variant in under 3 seconds.
-            </p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                You are about to activate the safety circuit breaker on{' '}
+                <strong className="text-white font-mono">{selectedExperiment.key}</strong>. This
+                will instantly halt the experiment and revert all tenants and landlords to the safe
+                control variant in under 3 seconds.
+              </p>
 
-            <div className="space-y-1">
-              <label className="text-xs text-slate-400">Incident Justification / Reason:</label>
-              <input
-                type="text"
-                placeholder="e.g. Latency spike > 600ms or unexpected 5xx errors in Hayatabad"
-                value={killReason}
-                onChange={(e) => setKillReason(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs text-white focus:outline-none focus:border-red-500"
-              />
-            </div>
+              <div className="space-y-1">
+                <label className="text-xs text-slate-400">Incident Justification / Reason:</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Latency spike > 600ms or unexpected 5xx errors in Hayatabad"
+                  value={killReason}
+                  onChange={(e) => setKillReason(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs text-white focus:outline-none focus:border-red-500"
+                />
+              </div>
 
-            <div className="flex justify-end space-x-2 pt-2">
-              <button
-                onClick={() => setKillModalOpen(false)}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleKillExperiment}
-                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition shadow-lg shadow-red-900/50"
-              >
-                Confirm Emergency Kill
-              </button>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  onClick={() => setKillModalOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleKillExperiment}
+                  className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition shadow-lg shadow-red-900/50"
+                >
+                  Confirm Emergency Kill
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

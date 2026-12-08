@@ -82,10 +82,10 @@ export default function SavedSearchesPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-12 space-y-4 animate-pulse">
-        <div className="h-8 bg-navy-200 rounded w-1/3" />
-        <div className="h-24 bg-navy-50 rounded-m3-md border border-navy-100" />
-        <div className="h-24 bg-navy-50 rounded-m3-md border border-navy-100" />
+      <div className="max-w-4xl mx-auto px-4 py-12 space-y-4">
+        <div className="motion-skeleton h-8 rounded w-1/3" />
+        <div className="motion-skeleton h-24 rounded-m3-md border border-navy-100" />
+        <div className="motion-skeleton h-24 rounded-m3-md border border-navy-100" />
       </div>
     );
   }

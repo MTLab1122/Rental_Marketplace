@@ -206,12 +206,9 @@ export class SemanticSearchService {
           bathrooms: prop.bathrooms,
           areaSqFt: prop.areaSqFt ? Number(prop.areaSqFt) : null,
           furnishing: prop.furnishing,
-          coordinates: {
-            latitude: Number(prop.latitude),
-            longitude: Number(prop.longitude),
-          },
+          coordinates: undefined,
           addressNote: prop.addressNote,
-          address: prop.address,
+          address: undefined,
           isAvailable: prop.isAvailable,
           images: prop.images.map((img) => ({
             id: img.id,

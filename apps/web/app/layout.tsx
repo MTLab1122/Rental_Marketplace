@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import React from 'react';
 import './globals.css';
 import { AuthProvider } from '../lib/auth-context';
+import { OnboardingProvider } from '../lib/onboarding/personalization-context';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import FeedbackWidget from '../components/FeedbackWidget';
 import CookieConsentBanner from '../components/CookieConsentBanner';
+import ScrollRevealObserver from '../components/ScrollRevealObserver';
+import { MotionProvider, RouteTransition } from '../components/MotionSystem';
 import JsonLd from '../components/JsonLd';
 import { constructMetadata } from '../lib/seo';
 import { generateOrganizationSchema, generateWebsiteSchema } from '../lib/structured-data';
@@ -22,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const websiteSchema = generateWebsiteSchema();
 
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <head>
         <JsonLd data={orgSchema} />
         <JsonLd data={websiteSchema} />
@@ -31,15 +34,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <AuthProvider>
-          <Navbar />
-          <div id="main-content" className="flex-grow">
-            {children}
-          </div>
-          <FeedbackWidget />
-          <CookieConsentBanner />
-          <Footer />
-        </AuthProvider>
+        <MotionProvider>
+          <AuthProvider>
+            <OnboardingProvider>
+              <Navbar />
+              <ScrollRevealObserver />
+              <div id="main-content" className="flex-grow">
+                <RouteTransition>{children}</RouteTransition>
+              </div>
+              <FeedbackWidget />
+              <CookieConsentBanner />
+              <Footer />
+            </OnboardingProvider>
+          </AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );

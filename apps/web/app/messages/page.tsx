@@ -340,8 +340,8 @@ function MessagesContent() {
           <div className="flex-1 overflow-y-auto divide-y divide-navy-50">
             {loadingConversations ? (
               <div className="p-4 space-y-3">
-                <div className="h-14 bg-navy-100/60 rounded-m3-md animate-pulse" />
-                <div className="h-14 bg-navy-100/60 rounded-m3-md animate-pulse" />
+                <div className="motion-skeleton h-14 rounded-m3-md" />
+                <div className="motion-skeleton h-14 rounded-m3-md" />
               </div>
             ) : conversations.length > 0 ? (
               conversations.map((conv) => {
@@ -472,8 +472,8 @@ function MessagesContent() {
               <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-navy-50/10 min-h-[380px]">
                 {loadingMessages ? (
                   <div className="space-y-2">
-                    <div className="w-1/2 h-10 bg-navy-100 rounded-m3-md animate-pulse" />
-                    <div className="w-1/2 h-10 bg-peshawar-100 rounded-m3-md ml-auto animate-pulse" />
+                    <div className="motion-skeleton h-10 w-1/2 rounded-m3-md" />
+                    <div className="motion-skeleton motion-skeleton-green ml-auto h-10 w-1/2 rounded-m3-md" />
                   </div>
                 ) : messages.length > 0 ? (
                   messages.map((m) => {
@@ -502,7 +502,7 @@ function MessagesContent() {
                                 minute: '2-digit',
                               })}
                             </span>
-                            {isMe && <span>{m.isRead ? '✓✓' : '✓'}</span>}
+                            {isMe && <span>{m.isRead ? 'Read' : 'Sent'}</span>}
                           </div>
                         </div>
                       </div>
@@ -641,7 +641,7 @@ export default function MessagesPage() {
     <Suspense
       fallback={
         <main className="max-w-6xl mx-auto px-4 py-8">
-          <div className="h-96 bg-white border border-navy-100 rounded-m3-xl animate-pulse" />
+          <div className="motion-skeleton h-96 rounded-m3-xl border border-navy-100" />
         </main>
       }
     >

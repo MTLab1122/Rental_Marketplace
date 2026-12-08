@@ -19,18 +19,17 @@ export default function AboutPage() {
         <div className="relative z-10 max-w-3xl space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-peshawar-600/30 border border-peshawar-500/50 text-peshawar-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
             <ShieldCheckIcon className="w-4 h-4 text-peshawar-400" />
-            <span>Khyber Pakhtunkhwa Verified Housing Authority</span>
+            <span>Peshawar Rental Marketplace & Compliance</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-white">
-            Transforming Rental Housing in Peshawar
+            Structured Rental Discovery in Peshawar
           </h1>
 
           <p className="text-base sm:text-lg text-navy-200 leading-relaxed">
-            Peshawar Rentals is the dedicated, verified municipal rental marketplace engineered
-            exclusively for the capital city of Khyber Pakhtunkhwa. We eliminate corrupt dealer
-            brokerages, enforce strict single-eligibility living, and deliver 100% audited homes
-            with legal peace of mind.
+            Peshawar Rentals is a purpose-driven rental marketplace built for Peshawar, Khyber
+            Pakhtunkhwa. We match students, families, working professionals, and short-stay guests
+            with moderated property listings under explicit eligibility rules.
           </p>
 
           <div className="flex flex-wrap gap-4 pt-4">
@@ -138,13 +137,11 @@ export default function AboutPage() {
             <div className="w-12 h-12 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center font-black text-xl">
               <span className="text-sm font-black text-amber-800">0%</span>
             </div>
-            <h3 className="text-xl font-bold text-navy-950">
-              3. Direct Landlord Connections (0% Brokerage)
-            </h3>
+            <h3 className="text-xl font-bold text-navy-950">3. Direct Landlord Connections</h3>
             <p className="text-sm text-navy-600 leading-relaxed">
-              Traditional Peshawar property dealers charge 1 month rent from the tenant and 1 month
-              rent from the landlord. On Peshawar Rentals, tenants pay 0 PKR broker fees. Inquiries
-              connect directly with verified owners, saving up to 80,000 PKR on a single lease.
+              Inquiries connect prospective renters directly with landlords and property operators
+              on published platform terms without hidden middleman fees inside PeshawarRent
+              inquiries.
             </p>
             <div className="text-xs font-semibold text-emerald-800 bg-emerald-50/50 p-2 rounded border border-emerald-100 flex items-center gap-1.5">
               <CheckIcon className="w-3.5 h-3.5 text-emerald-700" />

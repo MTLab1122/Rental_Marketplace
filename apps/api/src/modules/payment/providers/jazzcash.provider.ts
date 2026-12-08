@@ -31,14 +31,18 @@ export class JazzCashProvider implements PaymentProvider {
     const paymentIntentId = `jc_tx_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
     if (!creds.merchantId || !creds.integritySalt) {
-      this.logger.warn('JazzCash credentials not fully configured; operating in sandbox mock mode');
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('JazzCash merchant credentials must be configured in production.');
+      }
+      this.logger.warn(
+        'JazzCash credentials not configured; sandbox simulation only outside production.',
+      );
       return {
         paymentIntentId,
         status: PaymentStatus.PENDING,
         redirectUrl: `https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform?pp_TxnRefNo=${paymentIntentId}`,
         instructions: {
-          note: 'JazzCash sandbox gateway simulation mode',
-          merchantId: 'MOCK_MERCHANT',
+          note: 'JazzCash sandbox configuration incomplete (non-production)',
         },
       };
     }
@@ -73,20 +77,22 @@ export class JazzCashProvider implements PaymentProvider {
     secret?: string,
   ): Promise<WebhookVerificationResult> {
     const creds = this.getMerchantCredentials();
-    const integritySalt = secret || creds.integritySalt || 'mock_jazzcash_salt';
+    const integritySalt = secret || creds.integritySalt;
 
-    // Verify JazzCash response code: '000' indicates success
     const responseCode = payload.pp_ResponseCode || payload.responseCode;
     const isSuccess = responseCode === '000' || payload.status === 'PAID';
 
-    // Verify secure hash if present
-    let isValid = true;
-    if (signature && signature !== 'test_signature') {
+    let isValid = false;
+    if (integritySalt && signature) {
       const calculatedHash = crypto
         .createHmac('sha256', integritySalt)
         .update(JSON.stringify(payload))
-        .digest('hex');
-      isValid = signature.toLowerCase() === calculatedHash.toLowerCase();
+        .digest('hex')
+        .toLowerCase();
+      const provided = signature.trim().toLowerCase();
+      if (provided.length === calculatedHash.length) {
+        isValid = crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(calculatedHash));
+      }
     }
 
     const amount = Number(

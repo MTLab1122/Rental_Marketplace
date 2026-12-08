@@ -24,7 +24,7 @@ export default function NotFound() {
     { name: 'Peshawar Cantt & Saddar', slug: 'peshawar-cantt' },
     { name: 'Warsak Road Enclave', slug: 'warsak-road' },
     { name: 'Regi Model Town (RMT)', slug: 'regi-model-town' },
-    { name: 'DHA Peshawar', slug: 'dha-peshawar' },
+    { name: 'Gulbahar', slug: 'gulbahar' },
   ];
 
   return (

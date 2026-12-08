@@ -81,7 +81,7 @@ export default function AdminRetentionPage() {
   const handleAnonymize = async () => {
     if (!targetUserId.trim()) return;
     const confirmed = window.confirm(
-      `⚠️ CAUTION: Are you sure you want to permanently anonymize user "${targetUserId.trim()}"?\n\n` +
+      `CAUTION: Are you sure you want to permanently anonymize user "${targetUserId.trim()}"?\n\n` +
         `This will:\n` +
         `• Strip and hash email and phone\n` +
         `• Redact full name to "Anonymized User"\n` +
@@ -150,7 +150,7 @@ export default function AdminRetentionPage() {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>🗄️</span> Data Platform, Retention & Privacy Console
+            Data Platform, Retention & Privacy Console
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Declarative table partitioning, automated storage retention, GDPR data portability, and
@@ -168,10 +168,10 @@ export default function AdminRetentionPage() {
             }`}
           >
             <span>
-              {message.type === 'success' ? '✅' : '⚠️'} {message.text}
+              {message.type === 'success' ? '' : ''} {message.text}
             </span>
             <button onClick={() => setMessage(null)} className="hover:opacity-75">
-              ✕
+              Close
             </button>
           </div>
         )}
@@ -179,7 +179,7 @@ export default function AdminRetentionPage() {
         {/* SECTION 1: User Privacy & GDPR Anonymization */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-            <span>🛡️</span> Right to Erasure & Data Export (GDPR / Data Protection)
+            Right to Erasure & Data Export (GDPR / Data Protection)
           </h2>
           <p className="text-xs text-slate-400 mb-4">
             Export a portable copy of tenant or landlord records, or execute an irreversible PII
@@ -230,7 +230,7 @@ export default function AdminRetentionPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
               <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-                <span>⏱️</span> Automated Table Retention Policies
+                <span>⏱</span> Automated Table Retention Policies
               </h2>
               <p className="text-xs text-slate-400">
                 Continuous housekeeping policies that prevent database bloat and prune expired
@@ -283,7 +283,7 @@ export default function AdminRetentionPage() {
         {/* SECTION 3: Declarative Monthly Partition DDL */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-            <span>📐</span> PostgreSQL Monthly Declarative Partition DDL
+            PostgreSQL Monthly Declarative Partition DDL
           </h2>
           <p className="text-xs text-slate-400 mb-4">
             Generates zero-downtime range partition DDL statements for{' '}

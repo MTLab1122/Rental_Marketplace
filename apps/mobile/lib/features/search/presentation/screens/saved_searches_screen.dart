@@ -109,16 +109,16 @@ class _SavedSearchesScreenState extends State<SavedSearchesScreen> {
                           runSpacing: 4,
                           children: [
                             if (search.filters['localityId'] != null)
-                              _buildPill('📍 Locality'),
+                              _buildPill('Locality'),
                             if (search.filters['propertyType'] != null)
                               _buildPill(
-                                  '🏢 ${search.filters['propertyType']}'),
+                                  '${search.filters['propertyType']}'),
                             if (search.filters['bedrooms'] != null)
                               _buildPill(
-                                  '🛏️ ${search.filters['bedrooms']}+ Bed'),
+                                  '${search.filters['bedrooms']}+ Bed'),
                             if (search.filters['maxPrice'] != null)
                               _buildPill(
-                                  '💰 ≤ PKR ${search.filters['maxPrice']}'),
+                                  '<= PKR ${search.filters['maxPrice']}'),
                           ],
                         ),
                         const Divider(height: 24),

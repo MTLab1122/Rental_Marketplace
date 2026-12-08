@@ -7,6 +7,7 @@ import {
   logContactAttemptAdmin,
   addLeadNoteAdmin,
 } from '../../../lib/api';
+import AdminModalPresence from '../../../components/AdminModalPresence';
 
 export default function CrmLeadsPage() {
   const [leads, setLeads] = useState<any[]>([]);
@@ -125,7 +126,6 @@ export default function CrmLeadsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">💼</span>
             <h1 className="text-2xl font-bold tracking-tight text-white">CRM Lead Management</h1>
           </div>
           <p className="text-sm text-slate-400 mt-1">
@@ -224,7 +224,7 @@ export default function CrmLeadsPage() {
                         rel="noreferrer"
                         className="text-emerald-400 hover:underline flex items-center gap-1"
                       >
-                        <span>💬</span> {lead.phoneNumber}
+                        {lead.phoneNumber}
                       </a>
                     </td>
                     <td className="py-3.5 px-4">
@@ -235,7 +235,7 @@ export default function CrmLeadsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(lead.status)}`}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getStatusBadge(lead.status)}`}
                       >
                         {lead.status}
                       </span>
@@ -285,179 +285,183 @@ export default function CrmLeadsPage() {
       </div>
 
       {/* Action Modals */}
-      {modalAction && selectedLead && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-slate-100 shadow-2xl">
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
-              <h3 className="font-bold text-base text-white">
-                {modalAction === 'STATUS' && 'Update Lead Status'}
-                {modalAction === 'CONTACT' && 'Log Contact Attempt'}
-                {modalAction === 'NOTE' && 'Add Internal Note'}
-              </h3>
-              <button
-                onClick={() => setModalAction(null)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
-              >
-                ✕
-              </button>
+      <AdminModalPresence open={!!(modalAction && selectedLead)}>
+        {modalAction && selectedLead && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-slate-100 shadow-2xl">
+              <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
+                <h3 className="font-bold text-base text-white">
+                  {modalAction === 'STATUS' && 'Update Lead Status'}
+                  {modalAction === 'CONTACT' && 'Log Contact Attempt'}
+                  {modalAction === 'NOTE' && 'Add Internal Note'}
+                </h3>
+                <button
+                  onClick={() => setModalAction(null)}
+                  className="text-slate-400 hover:text-white text-lg font-bold"
+                >
+                  Close
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-400 mb-4">
+                Lead: <strong className="text-white">{selectedLead.fullName}</strong> (
+                {selectedLead.phoneNumber})
+              </p>
+
+              {modalAction === 'STATUS' && (
+                <form onSubmit={handleUpdateStatus} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      New Pipeline Status
+                    </label>
+                    <select
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    >
+                      <option value="NEW">NEW</option>
+                      <option value="CONTACTED">CONTACTED</option>
+                      <option value="QUALIFIED">QUALIFIED</option>
+                      <option value="NURTURING">NURTURING</option>
+                      <option value="CONVERTED">CONVERTED</option>
+                      <option value="LOST">LOST</option>
+                      <option value="DISQUALIFIED">DISQUALIFIED</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Reason / Context
+                    </label>
+                    <input
+                      type="text"
+                      value={statusReason}
+                      onChange={(e) => setStatusReason(e.target.value)}
+                      placeholder="e.g. Verified CNIC, onboarding completed"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalAction(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                    >
+                      {submitting ? 'Updating...' : 'Save Status'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {modalAction === 'CONTACT' && (
+                <form onSubmit={handleLogContact} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Channel
+                    </label>
+                    <select
+                      value={contactChannel}
+                      onChange={(e) => setContactChannel(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    >
+                      <option value="WHATSAPP">WhatsApp</option>
+                      <option value="CALL">Phone Call</option>
+                      <option value="EMAIL">Email</option>
+                      <option value="IN_PERSON">In-Person Meeting</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="success"
+                      checked={contactSuccess}
+                      onChange={(e) => setContactSuccess(e.target.checked)}
+                      className="rounded bg-slate-950 border-slate-700 text-emerald-600"
+                    />
+                    <label htmlFor="success" className="text-xs text-slate-300 font-medium">
+                      Contact was successful (lead answered/replied)
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Attempt Summary & Notes
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={contactNotes}
+                      onChange={(e) => setContactNotes(e.target.value)}
+                      placeholder="e.g. Landlord confirmed 2 portions in Phase 4. Needs help uploading photos."
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalAction(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                    >
+                      {submitting ? 'Logging...' : 'Log Attempt'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {modalAction === 'NOTE' && (
+                <form onSubmit={handleAddNote} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Internal Note
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={leadNote}
+                      onChange={(e) => setLeadNote(e.target.value)}
+                      placeholder="Enter confidential notes regarding landlord preferences or verification status..."
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalAction(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                    >
+                      {submitting ? 'Saving...' : 'Add Note'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
-
-            <p className="text-xs text-slate-400 mb-4">
-              Lead: <strong className="text-white">{selectedLead.fullName}</strong> (
-              {selectedLead.phoneNumber})
-            </p>
-
-            {modalAction === 'STATUS' && (
-              <form onSubmit={handleUpdateStatus} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">
-                    New Pipeline Status
-                  </label>
-                  <select
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                  >
-                    <option value="NEW">NEW</option>
-                    <option value="CONTACTED">CONTACTED</option>
-                    <option value="QUALIFIED">QUALIFIED</option>
-                    <option value="NURTURING">NURTURING</option>
-                    <option value="CONVERTED">CONVERTED</option>
-                    <option value="LOST">LOST</option>
-                    <option value="DISQUALIFIED">DISQUALIFIED</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">
-                    Reason / Context
-                  </label>
-                  <input
-                    type="text"
-                    value={statusReason}
-                    onChange={(e) => setStatusReason(e.target.value)}
-                    placeholder="e.g. Verified CNIC, onboarding completed"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalAction(null)}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    {submitting ? 'Updating...' : 'Save Status'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {modalAction === 'CONTACT' && (
-              <form onSubmit={handleLogContact} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Channel</label>
-                  <select
-                    value={contactChannel}
-                    onChange={(e) => setContactChannel(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                  >
-                    <option value="WHATSAPP">WhatsApp</option>
-                    <option value="CALL">Phone Call</option>
-                    <option value="EMAIL">Email</option>
-                    <option value="IN_PERSON">In-Person Meeting</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="success"
-                    checked={contactSuccess}
-                    onChange={(e) => setContactSuccess(e.target.checked)}
-                    className="rounded bg-slate-950 border-slate-700 text-emerald-600"
-                  />
-                  <label htmlFor="success" className="text-xs text-slate-300 font-medium">
-                    Contact was successful (lead answered/replied)
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">
-                    Attempt Summary & Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={contactNotes}
-                    onChange={(e) => setContactNotes(e.target.value)}
-                    placeholder="e.g. Landlord confirmed 2 portions in Phase 4. Needs help uploading photos."
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalAction(null)}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    {submitting ? 'Logging...' : 'Log Attempt'}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {modalAction === 'NOTE' && (
-              <form onSubmit={handleAddNote} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">
-                    Internal Note
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={leadNote}
-                    onChange={(e) => setLeadNote(e.target.value)}
-                    placeholder="Enter confidential notes regarding landlord preferences or verification status..."
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalAction(null)}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    {submitting ? 'Saving...' : 'Add Note'}
-                  </button>
-                </div>
-              </form>
-            )}
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

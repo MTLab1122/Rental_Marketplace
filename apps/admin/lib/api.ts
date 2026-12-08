@@ -3,7 +3,11 @@
  * Peshawar Rental Marketplace
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+const rawAdminApiOrigin = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(
+  /\/api\/v1\/?$/,
+  '',
+);
+const API_BASE_URL = typeof window !== 'undefined' ? '/api/v1' : `${rawAdminApiOrigin}/api/v1`;
 
 function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -42,7 +46,9 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
   if (!response.ok) {
     const errorMsg =
-      json?.message || json?.error || `Request failed with status ${response.status}`;
+      (typeof json?.error === 'object' ? json?.error?.message : json?.error) ||
+      json?.message ||
+      `Request failed with status ${response.status}`;
     throw new Error(errorMsg);
   }
 
@@ -732,5 +738,69 @@ export async function updateExperimentRolloutAdmin(key: string, percentage: numb
   return request<any>(`/experiments/${key}/rollout`, {
     method: 'PATCH',
     body: JSON.stringify({ percentage }),
+  });
+}
+
+// ==========================================
+// PERSONALIZED ONBOARDING & STAY DISCOVERY
+// ==========================================
+
+export async function getAdminOnboardingAnalytics() {
+  return request<any>('/admin/onboarding/analytics');
+}
+
+export async function getAdminOnboardingTaxonomy() {
+  return request<any>('/admin/onboarding/taxonomy');
+}
+
+export async function updateStayReasonConfig(
+  code: string,
+  payload: { label?: string; description?: string; isActive?: boolean },
+) {
+  return request<any>(`/admin/onboarding/taxonomy/stay-reasons/${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateStayDurationConfig(
+  code: string,
+  payload: { label?: string; maxNights?: number; isActive?: boolean },
+) {
+  return request<any>(`/admin/onboarding/taxonomy/stay-durations/${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function createAmenityAdmin(payload: {
+  name: string;
+  code: string;
+  category: string;
+  icon?: string;
+}) {
+  return request<any>('/admin/onboarding/taxonomy/amenities', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAmenityAdmin(
+  id: string,
+  payload: { name?: string; category?: string; icon?: string },
+) {
+  return request<any>(`/admin/onboarding/taxonomy/amenities/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updatePropertyTypeAdmin(
+  code: string,
+  payload: { label?: string; isActive?: boolean },
+) {
+  return request<any>(`/admin/onboarding/taxonomy/property-types/${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
   });
 }

@@ -20,6 +20,17 @@ class PropertyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isStudent = property.eligibility == PropertyEligibility.studentsOnly;
+    final isFamily = property.eligibility == PropertyEligibility.familiesOnly;
+    final Color badgeBg = isStudent
+        ? AppTheme.studentsOnlyBg
+        : isFamily
+            ? AppTheme.familiesOnlyBg
+            : Colors.teal.shade50;
+    final Color badgeText = isStudent
+        ? AppTheme.studentsOnlyText
+        : isFamily
+            ? AppTheme.familiesOnlyText
+            : Colors.teal.shade900;
     final primaryImageUrl =
         property.images.isNotEmpty ? property.images.first.url : null;
 
@@ -70,14 +81,10 @@ class PropertyCard extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: isStudent
-                          ? AppTheme.studentsOnlyBg
-                          : AppTheme.familiesOnlyBg,
-                      borderRadius: BorderRadius.circular(20),
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isStudent
-                            ? AppTheme.studentsOnlyText.withValues(alpha: 0.3)
-                            : AppTheme.familiesOnlyText.withValues(alpha: 0.3),
+                        color: badgeText.withValues(alpha: 0.3),
                       ),
                       boxShadow: const [
                         BoxShadow(
@@ -91,9 +98,7 @@ class PropertyCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isStudent
-                            ? AppTheme.studentsOnlyText
-                            : AppTheme.familiesOnlyText,
+                        color: badgeText,
                       ),
                     ),
                   ),

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AdminShell from '../../components/AdminShell';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import {
   getRiskEntitiesAdmin,
   reviewEntityRiskAdmin,
@@ -98,7 +99,7 @@ export default function AdminRiskPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>🛡️</span> Fraud Detection & Content Safety Radar
+              Fraud Detection & Content Safety Radar
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Multi-signal risk scoring, anomaly detection, duplicate-listing collisions, and
@@ -140,10 +141,10 @@ export default function AdminRiskPage() {
             }`}
           >
             <span>
-              {message.type === 'success' ? '✅' : '⚠️'} {message.text}
+              {message.type === 'success' ? '' : ''} {message.text}
             </span>
             <button onClick={() => setMessage(null)} className="hover:opacity-75">
-              ✕
+              Close
             </button>
           </div>
         )}
@@ -212,7 +213,7 @@ export default function AdminRiskPage() {
                       <td colSpan={7} className="py-8 text-center text-slate-500">
                         {loading
                           ? 'Evaluating risk radar...'
-                          : '🎉 No flagged entities matching criteria!'}
+                          : 'No flagged entities matching criteria!'}
                       </td>
                     </tr>
                   ) : (
@@ -319,7 +320,7 @@ export default function AdminRiskPage() {
                       <td colSpan={7} className="py-8 text-center text-slate-500">
                         {loading
                           ? 'Fetching moderation records...'
-                          : '🎉 No moderation violations recorded!'}
+                          : 'No moderation violations recorded!'}
                       </td>
                     </tr>
                   ) : (
@@ -372,75 +373,77 @@ export default function AdminRiskPage() {
         )}
 
         {/* Review Modal */}
-        {selectedEntity && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-semibold text-white">
-                  Resolve Risk Flag:{' '}
-                  <span className="font-mono text-sky-400">{selectedEntity.entityType}</span>
-                </h3>
-                <button
-                  onClick={() => setSelectedEntity(null)}
-                  className="text-slate-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                    Administrative Decision
-                  </label>
-                  <select
-                    value={reviewDecision}
-                    onChange={(e) => setReviewDecision(e.target.value)}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm"
+        <AdminModalPresence open={!!selectedEntity}>
+          {selectedEntity && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h3 className="text-base font-semibold text-white">
+                    Resolve Risk Flag:{' '}
+                    <span className="font-mono text-sky-400">{selectedEntity.entityType}</span>
+                  </h3>
+                  <button
+                    onClick={() => setSelectedEntity(null)}
+                    className="text-slate-400 hover:text-white"
                   >
-                    <option value="APPROVED_CLEARED">Clear Risk / Verify Safe</option>
-                    <option value="REQUIRE_CNIC_REVERIFICATION">
-                      Require Landlord CNIC Re-verification
-                    </option>
-                    <option value="RESTRICT_ACCOUNT">Temporarily Restrict Account</option>
-                    <option value="SUSPEND_LISTING">Suspend Property Listing</option>
-                  </select>
+                    Close
+                  </button>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                    Audit Trail Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Provide justification for this risk override..."
-                    value={resolutionNotes}
-                    onChange={(e) => setResolutionNotes(e.target.value)}
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white text-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
-                  />
-                </div>
-              </div>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      Administrative Decision
+                    </label>
+                    <select
+                      value={reviewDecision}
+                      onChange={(e) => setReviewDecision(e.target.value)}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm"
+                    >
+                      <option value="APPROVED_CLEARED">Clear Risk / Verify Safe</option>
+                      <option value="REQUIRE_CNIC_REVERIFICATION">
+                        Require Landlord CNIC Re-verification
+                      </option>
+                      <option value="RESTRICT_ACCOUNT">Temporarily Restrict Account</option>
+                      <option value="SUSPEND_LISTING">Suspend Property Listing</option>
+                    </select>
+                  </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setSelectedEntity(null)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReviewSubmit}
-                  disabled={actionLoading === 'review'}
-                  className="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium"
-                >
-                  Confirm & Save
-                </button>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      Audit Trail Notes
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Provide justification for this risk override..."
+                      value={resolutionNotes}
+                      onChange={(e) => setResolutionNotes(e.target.value)}
+                      className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white text-sm focus:outline-none focus:ring-1 focus:ring-sky-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEntity(null)}
+                    className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReviewSubmit}
+                    disabled={actionLoading === 'review'}
+                    className="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium"
+                  >
+                    Confirm & Save
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </AdminModalPresence>
       </div>
     </AdminShell>
   );

@@ -300,7 +300,7 @@ class _CreateListingWizardScreenState
           title: 'Students Only',
           description:
               'Hostels, shared rooms, single rooms, or portions near University of Peshawar, UET, Islamia College, etc.',
-          emoji: '🎓',
+          icon: Icons.school_outlined,
           value: 'STUDENTS_ONLY',
         ),
         const SizedBox(height: 14),
@@ -308,7 +308,7 @@ class _CreateListingWizardScreenState
           title: 'Families Only',
           description:
               'Independent family portions, houses, or family apartments in residential sectors like Hayatabad, Town, etc.',
-          emoji: '👨‍👩‍👧',
+          icon: Icons.home_outlined,
           value: 'FAMILIES_ONLY',
         ),
       ],
@@ -318,7 +318,7 @@ class _CreateListingWizardScreenState
   Widget _buildEligibilityCard({
     required String title,
     required String description,
-    required String emoji,
+    required IconData icon,
     required String value,
   }) {
     final isSelected = _eligibility == value;
@@ -345,7 +345,7 @@ class _CreateListingWizardScreenState
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 32)),
+            Icon(icon, size: 30, color: AppTheme.primaryEmerald),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

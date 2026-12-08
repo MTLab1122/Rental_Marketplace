@@ -7,10 +7,12 @@ export default function AnalyticsDashboardPage() {
   const [analytics, setAnalytics] = useState<any | null>(null);
   const [trends, setTrends] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [analyticsData, trendsData] = await Promise.all([
         getAdminAnalytics(),
         getAdminTrends(),
@@ -18,7 +20,10 @@ export default function AnalyticsDashboardPage() {
       setAnalytics(analyticsData);
       setTrends(trendsData?.daily || []);
     } catch (err: any) {
-      alert(`Failed to load analytics: ${err?.message}`);
+      setError(
+        err?.message ||
+          'Unable to load analytics right now. Sign in as an admin to view live telemetry.',
+      );
     } finally {
       setLoading(false);
     }
@@ -44,7 +49,7 @@ export default function AnalyticsDashboardPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>📈</span> Peshawar Operational Analytics
+            Peshawar Operational Analytics
           </h1>
           <p className="text-sm text-slate-400">
             Real-time telemetry, marketplace liquidity, moderation SLA, and 30-day activity trends
@@ -57,6 +62,15 @@ export default function AnalyticsDashboardPage() {
           Refresh Telemetry
         </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl border border-amber-700/60 bg-amber-950/40 text-amber-200 text-xs"
+        >
+          {error}
+        </div>
+      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -77,14 +91,16 @@ export default function AnalyticsDashboardPage() {
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p className="text-xs uppercase font-semibold text-slate-400">Moderation SLA</p>
           <p className="text-3xl font-extrabold text-amber-400 mt-2">
-            {analytics?.moderationSlaHours ? `${analytics.moderationSlaHours}h` : '< 4h'}
+            {analytics?.moderationSlaHours !== undefined
+              ? `${analytics.moderationSlaHours}h`
+              : '0h'}
           </p>
           <p className="text-xs text-slate-400 mt-1">Average review response time</p>
         </div>
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p className="text-xs uppercase font-semibold text-slate-400">Search-to-Inquiry Rate</p>
-          <p className="text-3xl font-extrabold text-purple-400 mt-2">
-            {analytics?.conversionRate ? `${analytics.conversionRate}%` : '8.4%'}
+          <p className="text-3xl font-extrabold text-sky-400 mt-2">
+            {analytics?.conversionRate !== undefined ? `${analytics.conversionRate}%` : '0%'}
           </p>
           <p className="text-xs text-slate-400 mt-1">Marketplace liquidity metric</p>
         </div>
@@ -95,7 +111,7 @@ export default function AnalyticsDashboardPage() {
         {/* User Base Breakdown */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span>👥</span> Registered User Distribution
+            Registered User Distribution
           </h2>
           <div className="space-y-3">
             <div>
@@ -103,9 +119,9 @@ export default function AnalyticsDashboardPage() {
                 <span className="text-sky-400">Student Tenants</span>
                 <span className="text-white">{userStats.studentTenants || 0}</span>
               </div>
-              <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+              <div className="w-full bg-slate-950 rounded-sm h-2 overflow-hidden border border-slate-800">
                 <div
-                  className="bg-sky-500 h-2 rounded-full"
+                  className="bg-sky-500 h-2 rounded-sm"
                   style={{
                     width: `${
                       userStats.total
@@ -125,9 +141,9 @@ export default function AnalyticsDashboardPage() {
                 <span className="text-emerald-400">Family Tenants</span>
                 <span className="text-white">{userStats.familyTenants || 0}</span>
               </div>
-              <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+              <div className="w-full bg-slate-950 rounded-sm h-2 overflow-hidden border border-slate-800">
                 <div
-                  className="bg-emerald-500 h-2 rounded-full"
+                  className="bg-emerald-500 h-2 rounded-sm"
                   style={{
                     width: `${
                       userStats.total
@@ -144,12 +160,12 @@ export default function AnalyticsDashboardPage() {
 
             <div>
               <div className="flex justify-between text-xs font-semibold mb-1">
-                <span className="text-purple-400">Verified Landlords</span>
+                <span className="text-teal-400">Verified Landlords</span>
                 <span className="text-white">{userStats.verifiedLandlords || 0}</span>
               </div>
-              <div className="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+              <div className="w-full bg-slate-950 rounded-sm h-2 overflow-hidden border border-slate-800">
                 <div
-                  className="bg-purple-500 h-2 rounded-full"
+                  className="bg-teal-500 h-2 rounded-sm"
                   style={{
                     width: `${
                       userStats.total
@@ -171,7 +187,7 @@ export default function AnalyticsDashboardPage() {
         {/* Listing Eligibility Breakdown */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <span>🛡️</span> Listing Eligibility Segregation
+            Listing Eligibility Segregation
           </h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl">
@@ -188,10 +204,24 @@ export default function AnalyticsDashboardPage() {
               </p>
               <p className="text-xs text-slate-500 mt-1">Houses, portions, apartments</p>
             </div>
+            <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl">
+              <span className="text-xs uppercase font-bold text-teal-400">JOB HOLDERS ONLY</span>
+              <p className="text-2xl font-extrabold text-white mt-1">
+                {propStats.byEligibility?.JOB_HOLDERS_ONLY || 0}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">Working-professional units</p>
+            </div>
+            <div className="bg-slate-950 border border-slate-800 p-4 rounded-xl">
+              <span className="text-xs uppercase font-bold text-amber-400">SHORT STAY ONLY</span>
+              <p className="text-2xl font-extrabold text-white mt-1">
+                {propStats.byEligibility?.SHORT_STAY_ONLY || 0}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">Verified 1–90 night stays</p>
+            </div>
           </div>
           <div className="text-xs text-slate-400 bg-slate-950/60 p-3 rounded-lg border border-slate-800/80">
-            📌 Strict PostGIS isolation guarantees 0 cross-visibility between Student and Family
-            listings.
+            Strict category isolation guarantees 0 cross-visibility across Student, Family, Working
+            Professional, and Short-Stay listings.
           </div>
         </div>
       </div>
@@ -199,7 +229,7 @@ export default function AnalyticsDashboardPage() {
       {/* 30-Day Activity Trends */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
-          <span>📊</span> 30-Day Platform Velocity
+          30-Day Platform Velocity
         </h2>
         {trends.length === 0 ? (
           <div className="py-12 text-center text-slate-500">No trend data recorded yet.</div>
@@ -223,11 +253,11 @@ export default function AnalyticsDashboardPage() {
                 <span className="w-24 text-right font-mono text-amber-400">{t.listings}</span>
                 <div className="flex-1 ml-6 flex items-center gap-1">
                   <div
-                    className="h-2 bg-sky-500 rounded-full"
+                    className="h-2 bg-sky-500 rounded-sm"
                     style={{ width: `${Math.min(150, (t.views || 0) * 4 + 4)}px` }}
                   />
                   <div
-                    className="h-2 bg-emerald-500 rounded-full"
+                    className="h-2 bg-emerald-500 rounded-sm"
                     style={{ width: `${Math.min(100, (t.inquiries || 0) * 10 + 4)}px` }}
                   />
                 </div>

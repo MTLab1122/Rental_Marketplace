@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { getAdminInvoices, refundInvoiceAdmin } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AdminInvoicesPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -56,7 +57,6 @@ export default function AdminInvoicesPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">🧾</span>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Commercial Invoices & Ledger
             </h1>
@@ -135,7 +135,7 @@ export default function AdminInvoicesPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                           inv.status === 'PAID'
                             ? 'bg-emerald-900/60 text-emerald-300 border-emerald-700'
                             : inv.status === 'REFUNDED'
@@ -171,75 +171,77 @@ export default function AdminInvoicesPage() {
       </div>
 
       {/* Refund Modal */}
-      {selectedInvoice && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-slate-100 shadow-2xl">
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
-              <h3 className="font-bold text-base text-white">Issue Refund & Credit Note</h3>
-              <button
-                onClick={() => setSelectedInvoice(null)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-400 mb-4">
-              Invoice:{' '}
-              <strong className="text-white font-mono">{selectedInvoice.invoiceNumber}</strong>{' '}
-              (Total: PKR {Number(selectedInvoice.totalAmount).toLocaleString()})
-            </p>
-
-            <form onSubmit={handleProcessRefund} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Refund Amount (PKR)
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  max={Number(selectedInvoice.totalAmount)}
-                  value={refundAmount}
-                  onChange={(e) => setRefundAmount(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Reason for Refund
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={refundReason}
-                  onChange={(e) => setRefundReason(e.target.value)}
-                  placeholder="e.g. Listing moderation rejection / landlord cancellation"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3">
+      <AdminModalPresence open={!!selectedInvoice}>
+        {selectedInvoice && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 text-slate-100 shadow-2xl">
+              <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
+                <h3 className="font-bold text-base text-white">Issue Refund & Credit Note</h3>
                 <button
-                  type="button"
                   onClick={() => setSelectedInvoice(null)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
+                  className="text-slate-400 hover:text-white text-lg font-bold"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingRefund}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-                >
-                  {submittingRefund ? 'Processing...' : 'Execute Refund'}
+                  Close
                 </button>
               </div>
-            </form>
+
+              <p className="text-xs text-slate-400 mb-4">
+                Invoice:{' '}
+                <strong className="text-white font-mono">{selectedInvoice.invoiceNumber}</strong>{' '}
+                (Total: PKR {Number(selectedInvoice.totalAmount).toLocaleString()})
+              </p>
+
+              <form onSubmit={handleProcessRefund} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1">
+                    Refund Amount (PKR)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={Number(selectedInvoice.totalAmount)}
+                    value={refundAmount}
+                    onChange={(e) => setRefundAmount(Number(e.target.value))}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1">
+                    Reason for Refund
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={refundReason}
+                    onChange={(e) => setRefundReason(e.target.value)}
+                    placeholder="e.g. Listing moderation rejection / landlord cancellation"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedInvoice(null)}
+                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingRefund}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                  >
+                    {submittingRefund ? 'Processing...' : 'Execute Refund'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

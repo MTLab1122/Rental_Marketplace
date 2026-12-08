@@ -39,7 +39,7 @@ export default function RecentlyViewedSection({ limit = 6 }: RecentlyViewedSecti
   if (loading || properties.length === 0) return null;
 
   return (
-    <section className="py-6 space-y-4">
+    <section className="py-6 space-y-4" data-motion-reveal>
       <div className="flex items-center justify-between">
         <h3 className="font-extrabold text-navy-950 text-base flex items-center gap-2">
           Recently Viewed Properties
@@ -47,15 +47,15 @@ export default function RecentlyViewedSection({ limit = 6 }: RecentlyViewedSecti
         <span className="text-xs text-navy-500 font-medium">{properties.length} items</span>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
+      <div className="motion-stagger flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
         {properties.map((prop) => {
-          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.jpg';
+          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.svg';
           const rentFormatted = Number(prop.monthlyRentPkr).toLocaleString('en-PK');
 
           return (
             <div
               key={prop.id}
-              className="w-60 flex-shrink-0 bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="motion-card w-60 flex-shrink-0 bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="relative aspect-[16/10] bg-navy-100">

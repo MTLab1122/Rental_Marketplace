@@ -23,10 +23,15 @@ export default function PropertyFilterBar({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Keyword Search */}
         <div>
-          <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+          <label
+            htmlFor="filter-search-keywords"
+            className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+          >
             Search Keywords
           </label>
           <input
+            id="filter-search-keywords"
+            name="search"
             type="text"
             placeholder="e.g. Near UOP, Phase 4, Studio"
             value={filters.search || ''}
@@ -37,10 +42,15 @@ export default function PropertyFilterBar({
 
         {/* Locality Dropdown */}
         <div>
-          <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+          <label
+            htmlFor="filter-locality"
+            className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+          >
             Locality
           </label>
           <select
+            id="filter-locality"
+            name="localityId"
             value={filters.localityId || ''}
             onChange={(e) => onFilterChange({ localityId: e.target.value || undefined })}
             className="w-full text-sm px-3 py-2 border border-navy-200 rounded-m3-md focus:outline-none focus:ring-2 focus:ring-peshawar-500 bg-white"
@@ -56,10 +66,15 @@ export default function PropertyFilterBar({
 
         {/* Property Type Dropdown */}
         <div>
-          <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+          <label
+            htmlFor="filter-property-type"
+            className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+          >
             Property Type
           </label>
           <select
+            id="filter-property-type"
+            name="propertyType"
             value={filters.propertyType || ''}
             onChange={(e) =>
               onFilterChange({ propertyType: (e.target.value as PropertyType) || undefined })
@@ -67,23 +82,27 @@ export default function PropertyFilterBar({
             className="w-full text-sm px-3 py-2 border border-navy-200 rounded-m3-md focus:outline-none focus:ring-2 focus:ring-peshawar-500 bg-white capitalize"
           >
             <option value="">All Property Types</option>
-            <option value="HOSTEL_ROOM">Hostel Room</option>
-            <option value="SINGLE_ROOM">Single Room</option>
-            <option value="SHARED_ROOM">Shared Room</option>
-            <option value="STUDIO">Studio Flat</option>
-            <option value="APARTMENT">Apartment / Flat</option>
-            <option value="HOUSE">Independent House</option>
-            <option value="UPPER_PORTION">Upper Portion</option>
-            <option value="LOWER_PORTION">Lower Portion</option>
+            <option value={PropertyType.HOSTEL}>Hostel</option>
+            <option value={PropertyType.SINGLE_ROOM}>Single Room</option>
+            <option value={PropertyType.SHARED_ROOM}>Shared Room</option>
+            <option value={PropertyType.PORTION}>Upper / Lower Portion</option>
+            <option value={PropertyType.APARTMENT}>Apartment / Flat</option>
+            <option value={PropertyType.HOUSE}>Independent House</option>
+            <option value={PropertyType.RESIDENTIAL_UNIT}>Residential Unit</option>
           </select>
         </div>
 
         {/* Sort By Dropdown */}
         <div>
-          <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+          <label
+            htmlFor="filter-sort-by"
+            className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+          >
             Sort Order
           </label>
           <select
+            id="filter-sort-by"
+            name="sortBy"
             value={filters.sortBy || 'NEWEST'}
             onChange={(e) => onFilterChange({ sortBy: e.target.value as any })}
             className="w-full text-sm px-3 py-2 border border-navy-200 rounded-m3-md focus:outline-none focus:ring-2 focus:ring-peshawar-500 bg-white"
@@ -102,7 +121,12 @@ export default function PropertyFilterBar({
           {/* Rent Min-Max Inputs */}
           <div className="flex items-center gap-1.5 text-xs text-navy-700">
             <span className="font-bold">Rent (PKR):</span>
+            <label htmlFor="filter-min-rent" className="sr-only">
+              Minimum Rent PKR
+            </label>
             <input
+              id="filter-min-rent"
+              name="minRent"
               type="number"
               placeholder="Min"
               value={filters.minRent || ''}
@@ -112,7 +136,12 @@ export default function PropertyFilterBar({
               className="w-20 text-xs px-2 py-1.5 border border-navy-200 rounded-m3-sm focus:outline-none focus:ring-1 focus:ring-peshawar-500"
             />
             <span>–</span>
+            <label htmlFor="filter-max-rent" className="sr-only">
+              Maximum Rent PKR
+            </label>
             <input
+              id="filter-max-rent"
+              name="maxRent"
               type="number"
               placeholder="Max"
               value={filters.maxRent || ''}
@@ -148,16 +177,20 @@ export default function PropertyFilterBar({
 
           {/* Furnishing Dropdown */}
           <div className="flex items-center gap-1.5 text-xs text-navy-700">
-            <span className="font-bold">Furnishing:</span>
+            <label htmlFor="filter-furnishing" className="font-bold">
+              Furnishing:
+            </label>
             <select
+              id="filter-furnishing"
+              name="furnishing"
               value={filters.furnishing || ''}
               onChange={(e) => onFilterChange({ furnishing: e.target.value || undefined })}
               className="text-xs px-2 py-1.5 border border-navy-200 rounded-m3-sm bg-white"
             >
               <option value="">Any</option>
-              <option value="FURNISHED">Furnished</option>
-              <option value="SEMI_FURNISHED">Semi-Furnished</option>
-              <option value="UNFURNISHED">Unfurnished</option>
+              <option value="Furnished">Furnished</option>
+              <option value="Semi-Furnished">Semi-Furnished</option>
+              <option value="Unfurnished">Unfurnished</option>
             </select>
           </div>
         </div>

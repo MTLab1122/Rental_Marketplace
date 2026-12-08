@@ -15,15 +15,43 @@ export default function ContactPage() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [ticketRef, setTicketRef] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.hp_contact_confirm) return; // Bot protection
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    setSubmitError(null);
+    try {
+      const res = await fetch('/api/v1/monetization/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: formData.name.trim(),
+          phoneNumber: formData.phone.trim(),
+          email: formData.email.trim() || undefined,
+          leadType: formData.category === 'LANDLORD' ? 'LANDLORD' : 'TENANT',
+          source: 'DIRECT',
+          metadata: {
+            category: formData.category,
+            message: formData.message.trim(),
+          },
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSubmitError(
+          json?.error?.message ||
+            json?.message ||
+            'Unable to submit your inquiry right now. Please try again shortly.',
+        );
+        return;
+      }
+      const refId = json?.data?.id || json?.id || 'RECEIVED';
+      setTicketRef(String(refId).slice(0, 12).toUpperCase());
       setSubmitted(true);
       setFormData({
         name: '',
@@ -33,7 +61,11 @@ export default function ContactPage() {
         message: '',
         hp_contact_confirm: '',
       });
-    }, 600);
+    } catch {
+      setSubmitError('Network error while contacting the PeshawarRent support endpoint.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -100,7 +132,7 @@ export default function ContactPage() {
             {/* Email */}
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                <span className="text-lg">✉️</span>
+                <ChatIcon className="w-5 h-5 text-blue-700" />
               </div>
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-navy-500">
@@ -156,14 +188,23 @@ export default function ContactPage() {
             </p>
           </div>
 
+          {submitError && (
+            <div
+              role="alert"
+              className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-medium"
+            >
+              {submitError}
+            </div>
+          )}
+
           {submitted && (
             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm flex items-center gap-3">
-              <span className="text-lg">✓</span>
+              <ShieldCheckIcon className="w-5 h-5 text-emerald-700 shrink-0" />
               <div>
                 <div className="font-bold">Thank you! Your message has been received.</div>
                 <div className="text-xs text-emerald-700 mt-0.5">
-                  Ticket #PR-{Math.floor(100000 + Math.random() * 900000)} generated. Our team will
-                  call or WhatsApp you shortly.
+                  Reference {ticketRef || 'LOGGED'} recorded. Our team will respond during Peshawar
+                  operating hours.
                 </div>
               </div>
             </div>
@@ -297,9 +338,9 @@ export default function ContactPage() {
       <section className="bg-navy-50 rounded-2xl p-8 border border-navy-200 text-center space-y-3">
         <h3 className="text-xl font-black text-navy-950">Official Peshawar Municipal Scope</h3>
         <p className="text-xs sm:text-sm text-navy-600 max-w-2xl mx-auto">
-          We strictly serve Peshawar metropolitan sectors. Our on-site verification officers cover
-          Hayatabad (Phases 1-7), University Town, Peshawar Cantt, Warsak Road, Saddar, Regi Model
-          Town, DHA Peshawar, Gulbahar, Dalazak Road, and Charsadda Road.
+          We strictly serve Peshawar metropolitan sectors across Hayatabad (Phases 1-7), University
+          Town, Peshawar Cantt, Warsak Road, Saddar, Regi Model Town, Gulbahar, Dalazak Road, and
+          Charsadda Road.
         </p>
         <div className="pt-2">
           <Link

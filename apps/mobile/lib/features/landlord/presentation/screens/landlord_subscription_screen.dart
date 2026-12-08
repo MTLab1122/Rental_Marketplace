@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class LandlordSubscriptionScreen extends ConsumerStatefulWidget {
@@ -12,44 +13,93 @@ class LandlordSubscriptionScreen extends ConsumerStatefulWidget {
 
 class _LandlordSubscriptionScreenState
     extends ConsumerState<LandlordSubscriptionScreen> {
+  final _apiClient = ApiClient();
   String _selectedPlan = 'PRO';
   final _promoController = TextEditingController();
   final _txRefController = TextEditingController();
   int _discountPct = 0;
+  String? _appliedPromoCode;
   String? _promoMessage;
+  bool _submitting = false;
   bool _submitted = false;
 
-  void _applyPromo() {
+  Future<void> _applyPromo() async {
     final code = _promoController.text.trim().toUpperCase();
-    setState(() {
-      if (code == 'PESHAWAR2026' || code == 'WELCOME20') {
-        _discountPct = 20;
-        _promoMessage = '✓ 20% discount applied!';
-      } else if (code == 'FIRSTBOOST50') {
-        _discountPct = 50;
-        _promoMessage = '✓ 50% discount applied!';
-      } else {
+    if (code.isEmpty) {
+      setState(() {
         _discountPct = 0;
-        _promoMessage = 'Invalid promo code';
+        _appliedPromoCode = null;
+        _promoMessage = 'Please enter a promo code.';
+      });
+      return;
+    }
+
+    try {
+      final res = await _apiClient.post(
+        '/monetization/promo-codes/validate',
+        data: {'code': code, 'applicableType': _selectedPlan},
+      );
+      final data = res.data?['data'] ?? res.data;
+      final pct = (data?['discountPercentage'] ?? data?['discountPct'] ?? 0) as num;
+      if (data?['valid'] == false || pct <= 0) {
+        setState(() {
+          _discountPct = 0;
+          _appliedPromoCode = null;
+          _promoMessage = 'Invalid or expired promo code.';
+        });
+        return;
       }
-    });
+      setState(() {
+        _discountPct = pct.toInt();
+        _appliedPromoCode = code;
+        _promoMessage = '$_discountPct% discount applied ($code).';
+      });
+    } catch (_) {
+      setState(() {
+        _discountPct = 0;
+        _appliedPromoCode = null;
+        _promoMessage = 'Unable to validate promo code right now.';
+      });
+    }
   }
 
-  void _submitOfflinePayment() {
-    if (_txRefController.text.trim().isEmpty) {
+  Future<void> _submitSubscription() async {
+    if (_selectedPlan != 'STARTER' && _txRefController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter transaction reference number')),
+        const SnackBar(content: Text('Please enter transaction reference number.')),
       );
       return;
     }
-    setState(() {
-      _submitted = true;
-    });
+
+    setState(() => _submitting = true);
+    try {
+      await _apiClient.post(
+        '/monetization/subscriptions/subscribe',
+        data: {
+          'planSlug': _selectedPlan.toLowerCase(),
+          'transactionReference': _txRefController.text.trim(),
+          if (_appliedPromoCode != null) 'promoCode': _appliedPromoCode,
+        },
+      );
+      if (mounted) {
+        setState(() => _submitted = true);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Subscription submission failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
   }
 
   @override
   void dispose() {
-    _promoController.disposeProject();
+    _promoController.dispose();
     _txRefController.dispose();
     super.dispose();
   }
@@ -60,13 +110,13 @@ class _LandlordSubscriptionScreenState
       {
         'id': 'STARTER',
         'name': 'Starter Landlord',
-        'price': 'Free Forever',
+        'price': 'Base Tier',
         'rawPrice': 0,
         'listings': 'Up to 2 Active Listings',
         'features': [
           'Direct tenant chat & inquiries',
-          'Standard Peshawar moderation',
-          'Free digital tenancy agreements',
+          'Standard Peshawar moderation review',
+          'Digital tenancy agreement templates',
         ],
       },
       {
@@ -76,10 +126,10 @@ class _LandlordSubscriptionScreenState
         'rawPrice': 3500,
         'listings': 'Up to 8 Active Listings',
         'features': [
-          'Priority moderation (< 2 hours)',
-          'Verified Landlord Gold Shield',
-          '2 Free Featured boosts / month',
-          'Instant WhatsApp inquiry notifications',
+          'Prioritized moderation queue handling',
+          'Verified Landlord badge after CNIC review',
+          '2 Featured listing boosts / month',
+          'Lead alerts and inquiry analytics',
         ],
       },
       {
@@ -89,10 +139,10 @@ class _LandlordSubscriptionScreenState
         'rawPrice': 9500,
         'listings': 'Up to 35 Active Listings',
         'features': [
-          'Instant moderation bypass',
-          '10 Free Featured boosts / month',
-          'Bulk listing CSV import',
-          'Dedicated Peshawar account manager',
+          'Dedicated moderation review workflow',
+          '10 Featured listing boosts / month',
+          'Bulk listing upload & analytics',
+          'Multi-property account management',
         ],
       },
     ];
@@ -117,13 +167,13 @@ class _LandlordSubscriptionScreenState
                         color: AppTheme.primaryEmerald, size: 72),
                     const SizedBox(height: 16),
                     const Text(
-                      'Payment Reference Received!',
+                      'Subscription Request Recorded',
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Ref: ${_txRefController.text}\nOur billing desk will verify the transfer within 30 minutes and activate your tier.',
+                      'Ref: ${_txRefController.text.trim()}\nYour subscription request has been logged for payment verification.',
                       style: const TextStyle(fontSize: 14, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
@@ -145,12 +195,11 @@ class _LandlordSubscriptionScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Banner
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: AppTheme.primaryNavy,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,21 +214,18 @@ class _LandlordSubscriptionScreenState
                         ),
                         SizedBox(height: 4),
                         Text(
-                          '0% Broker Commission • Connect directly with verified families & students across KP.',
+                          'Manage verified residential and student listings under transparent PeshawarRent platform terms.',
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 24),
                   const Text(
                     'Select Landlord Tier',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-
-                  // Plans List
                   ...plans.map((plan) {
                     final isSelected = _selectedPlan == plan['id'];
                     return GestureDetector(
@@ -188,8 +234,10 @@ class _LandlordSubscriptionScreenState
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.emerald.shade50 : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
+                          color: isSelected
+                              ? AppTheme.primaryEmerald.withValues(alpha: 0.08)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected ? AppTheme.primaryEmerald : Colors.grey.shade300,
                             width: isSelected ? 2 : 1,
@@ -252,15 +300,12 @@ class _LandlordSubscriptionScreenState
                       ),
                     );
                   }),
-
                   const SizedBox(height: 16),
-
-                  // Promo Code Box
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.grey.shade300),
                     ),
                     child: Column(
@@ -278,7 +323,7 @@ class _LandlordSubscriptionScreenState
                                 controller: _promoController,
                                 textCapitalization: TextCapitalization.characters,
                                 decoration: const InputDecoration(
-                                  hintText: 'e.g. PESHAWAR2026',
+                                  hintText: 'Enter promo code',
                                   isDense: true,
                                   border: OutlineInputBorder(),
                                 ),
@@ -309,16 +354,13 @@ class _LandlordSubscriptionScreenState
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
-                  // Offline Payment Instructions
                   if (raw > 0) ...[
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: Colors.grey.shade300),
                       ),
                       child: Column(
@@ -341,7 +383,7 @@ class _LandlordSubscriptionScreenState
                             controller: _txRefController,
                             decoration: const InputDecoration(
                               labelText: 'Transaction Reference / Slip ID',
-                              hintText: 'e.g. TID-98234512',
+                              hintText: 'Enter bank or wallet reference',
                               isDense: true,
                               border: OutlineInputBorder(),
                             ),
@@ -351,13 +393,11 @@ class _LandlordSubscriptionScreenState
                     ),
                     const SizedBox(height: 20),
                   ],
-
-                  // Checkout Summary
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
                       children: [
@@ -408,15 +448,16 @@ class _LandlordSubscriptionScreenState
                       ],
                     ),
                   ),
-
                   const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: raw == 0
-                          ? () => Navigator.of(context).pop()
-                          : _submitOfflinePayment,
+                      onPressed: _submitting
+                          ? null
+                          : (raw == 0
+                              ? () => Navigator.of(context).pop()
+                              : _submitSubscription),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryEmerald,
                         foregroundColor: Colors.white,
@@ -425,7 +466,9 @@ class _LandlordSubscriptionScreenState
                         ),
                       ),
                       child: Text(
-                        raw == 0 ? 'Activate Free Starter' : 'Submit Bank Payment',
+                        raw == 0
+                            ? 'Activate Starter Plan'
+                            : (_submitting ? 'Submitting...' : 'Submit Payment Reference'),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -435,11 +478,5 @@ class _LandlordSubscriptionScreenState
               ),
             ),
     );
-  }
-}
-
-extension on TextEditingController {
-  void disposeProject() {
-    dispose();
   }
 }

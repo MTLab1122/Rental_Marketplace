@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { OutboxService } from './outbox.service';
-import { PrismaService } from '../../database/prisma.service';
+import { DatabaseModule } from '../../database/database.module';
 
 @Module({
-  providers: [OutboxService, PrismaService],
+  imports: [DatabaseModule],
+  providers: [OutboxService],
   exports: [OutboxService],
 })
 export class EventsModule {}

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ShieldCheckIcon, CloseIcon } from './Icons';
+import MotionDialog from './MotionDialog';
 
 export default function TrustSafetyBanner() {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,70 +32,70 @@ export default function TrustSafetyBanner() {
         </button>
       </div>
 
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-md max-w-lg w-full p-6 shadow-2xl space-y-4 border border-navy-200">
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
-              <h3 className="font-bold text-navy-950 text-base flex items-center gap-2">
-                <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
-                <span>Tenant Trust & Safety Guarantees</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="text-navy-400 hover:text-navy-700 p-1"
-                aria-label="Close safety standards dialog"
-              >
-                <CloseIcon className="w-5 h-5" />
-              </button>
-            </div>
+      <MotionDialog
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        label="Tenant trust and safety guarantees"
+        backdropClassName="bg-navy-950/70"
+        panelClassName="bg-white rounded-md max-w-lg p-6 shadow-2xl space-y-4 border border-navy-200"
+      >
+        <div className="flex items-center justify-between border-b border-navy-100 pb-3">
+          <h3 className="font-bold text-navy-950 text-base flex items-center gap-2">
+            <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
+            <span>Tenant Trust & Safety Guarantees</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="text-navy-400 hover:text-navy-700 p-1"
+            aria-label="Close safety standards dialog"
+          >
+            <CloseIcon className="w-5 h-5" />
+          </button>
+        </div>
 
-            <div className="space-y-3 text-xs text-navy-800">
-              <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
-                <span className="font-bold text-navy-950 block mb-0.5">
-                  1. Zero Advance Fee Rule
-                </span>
-                Never transfer deposit or advance rent via JazzCash/EasyPaisa before viewing a
-                property. Use official booking requests.
-              </div>
+        <div className="space-y-3 text-xs text-navy-800">
+          <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
+            <span className="font-bold text-navy-950 block mb-0.5">1. Zero Advance Fee Rule</span>
+            Never transfer deposit or advance rent via JazzCash/EasyPaisa before viewing a property.
+            Use official booking requests.
+          </div>
 
-              <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
-                <span className="font-bold text-navy-950 block mb-0.5">
-                  2. PostGIS Peshawar Municipal Boundary Guard
-                </span>
-                Every property listing must fall within legitimate verified Peshawar coordinate
-                bounds (Hayatabad, University Town, Cantt, Gulbahar, etc.).
-              </div>
+          <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
+            <span className="font-bold text-navy-950 block mb-0.5">
+              2. PostGIS Peshawar Municipal Boundary Guard
+            </span>
+            Every property listing must fall within legitimate verified Peshawar coordinate bounds
+            (Hayatabad, University Town, Cantt, Gulbahar, etc.).
+          </div>
 
-              <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
-                <span className="font-bold text-navy-950 block mb-0.5">
-                  3. Non-Negotiable Eligibility Enforcement
-                </span>
-                Student-only properties are reserved strictly for students. Family residential
-                portions cannot be rented to single occupants.
-              </div>
+          <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
+            <span className="font-bold text-navy-950 block mb-0.5">
+              3. Non-Negotiable Eligibility Enforcement
+            </span>
+            Student-only properties are reserved strictly for students. Family residential portions
+            cannot be rented to single occupants.
+          </div>
 
-              <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
-                <span className="font-bold text-navy-950 block mb-0.5">
-                  4. AI Scam & Image Reuse Detection
-                </span>
-                Our background AI radar analyzes photo reuse, price outliers, and duplicate listings
-                to flag deceptive operators.
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                className="px-4 py-2 bg-peshawar-600 hover:bg-peshawar-700 text-white rounded-md text-xs font-semibold transition"
-              >
-                Understood
-              </button>
-            </div>
+          <div className="p-3 bg-navy-50 rounded-md border border-navy-200">
+            <span className="font-bold text-navy-950 block mb-0.5">
+              4. AI Scam & Image Reuse Detection
+            </span>
+            Our background AI radar analyzes photo reuse, price outliers, and duplicate listings to
+            flag deceptive operators.
           </div>
         </div>
-      )}
+
+        <div className="pt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="px-4 py-2 bg-peshawar-600 hover:bg-peshawar-700 text-white rounded-md text-xs font-semibold transition"
+          >
+            Understood
+          </button>
+        </div>
+      </MotionDialog>
     </>
   );
 }

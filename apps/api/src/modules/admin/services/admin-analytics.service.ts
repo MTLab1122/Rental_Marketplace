@@ -13,6 +13,8 @@ export class AdminAnalyticsService {
       suspendedUsers,
       studentTenants,
       familyTenants,
+      jobHolderTenants,
+      shortStayTenants,
       totalLandlords,
       verifiedLandlords,
       propertiesByStatusRaw,
@@ -34,6 +36,8 @@ export class AdminAnalyticsService {
       // Tenants by type
       this.prisma.tenantProfile.count({ where: { tenantType: 'STUDENT' } }),
       this.prisma.tenantProfile.count({ where: { tenantType: 'FAMILY' } }),
+      this.prisma.tenantProfile.count({ where: { tenantType: 'JOB_HOLDER' } }),
+      this.prisma.tenantProfile.count({ where: { tenantType: 'SHORT_STAY' } }),
 
       // Landlords
       this.prisma.landlordProfile.count(),
@@ -130,7 +134,7 @@ export class AdminAnalyticsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    let avgModerationHours = 2.4; // baseline fallback
+    let avgModerationHours = 0;
     if (verifiedProperties.length > 0) {
       const totalHours = verifiedProperties.reduce((acc, p) => {
         const diffMs = (p.verifiedAt?.getTime() || 0) - p.createdAt.getTime();
@@ -141,7 +145,7 @@ export class AdminAnalyticsService {
 
     // Search-to-inquiry conversion
     const conversionPercent =
-      totalViews > 0 ? Math.round((totalInquiries / totalViews) * 10000) / 100 : 4.5;
+      totalViews > 0 ? Math.round((totalInquiries / totalViews) * 10000) / 100 : 0;
 
     return {
       overview: {
@@ -162,9 +166,11 @@ export class AdminAnalyticsService {
         avgModerationHours,
       },
       tenants: {
-        total: studentTenants + familyTenants,
+        total: studentTenants + familyTenants + jobHolderTenants + shortStayTenants,
         studentTenants,
         familyTenants,
+        jobHolderTenants,
+        shortStayTenants,
       },
       properties: {
         byStatus: propertiesByStatus,

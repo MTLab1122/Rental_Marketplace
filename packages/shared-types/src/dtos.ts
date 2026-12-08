@@ -221,11 +221,31 @@ export interface PropertySummaryDto {
   status?: PropertyStatus;
   monthlyRentPkr: number;
   securityDepositPkr: number;
+  dailyRentPkr?: number | null;
+  weeklyRentPkr?: number | null;
   bedrooms: number;
   bathrooms: number;
   areaSqFt?: number | null;
   furnishing?: string | null;
-  coordinates: CoordinatesDto;
+  genderPolicy?: string | null;
+  supportsShortStay?: boolean;
+  minStayDays?: number | null;
+  maxStayDays?: number | null;
+  allowedStayReasons?: string[];
+  maxOccupancy?: number | null;
+  isAccessible?: boolean;
+  petPolicy?: string | null;
+  parkingAvailable?: boolean;
+  hasWorkspace?: boolean;
+  hasKitchen?: boolean;
+  hasLaundry?: boolean;
+  hasWifi?: boolean;
+  hasMess?: boolean;
+  separateEntrance?: boolean;
+  studyFriendly?: boolean;
+  familyFriendly?: boolean;
+  publicTransportNearby?: boolean;
+  coordinates?: CoordinatesDto;
   addressNote?: string | null;
   address?: string;
   isAvailable: boolean;
@@ -870,7 +890,9 @@ export interface RecommendationItemDto {
   type?: RecommendationType;
   reason: RecommendationReason | string;
   reasonLabel: string;
-  score: number;
+  reasons?: string[];
+  matchedFactors?: Array<{ factor: string; weight: number; detail: string }>;
+  score?: number;
   metadata?: Record<string, any>;
 }
 
@@ -1564,4 +1586,91 @@ export interface EvaluateExperimentDto {
   locality?: string;
   platform?: 'web' | 'mobile_android' | 'mobile_ios';
   appVersion?: string;
+}
+
+/**
+ * Personalized Onboarding, Stay-Purpose, Consent & Privacy DTOs
+ */
+export interface OnboardingIntentRequestDto {
+  primaryIntent: 'LANDLORD' | 'RENTER';
+  renterCategory?: 'STUDENT' | 'FAMILY' | 'JOB_HOLDER' | 'SHORT_STAY';
+  genderPreference?: 'MALE_ONLY' | 'FEMALE_ONLY' | 'MIXED' | 'PREFER_NOT_TO_SAY';
+  shortStayReason?: string;
+  customReasonExplanation?: string;
+  stayDurationPreset?:
+    'ONE_DAY' | 'TWO_DAYS' | 'THREE_DAYS' | 'ONE_WEEK' | 'TWO_WEEKS' | 'ONE_MONTH' | 'CUSTOM';
+  stayStartDate?: string;
+  stayEndDate?: string;
+  stayNights?: number;
+}
+
+export interface OnboardingPreferencesRequestDto {
+  consentGranted: boolean;
+  preferredLocalities?: string[];
+  maxMonthlyRentPkr?: number;
+  maxNightlyBudgetPkr?: number;
+  maxTotalStayBudgetPkr?: number;
+  maxSecurityDepositPkr?: number;
+  preferredPropertyType?: string;
+  minBedrooms?: number;
+  furnishingPreference?: 'Furnished' | 'Semi-Furnished' | 'Unfurnished';
+  requiredAmenities?: string[];
+  moveInDate?: string;
+  maxDistanceKm?: number;
+  requiresPublicTransport?: boolean;
+  requiresParking?: boolean;
+  petPolicyPreference?: string;
+  requiresAccessibility?: boolean;
+  occupantsCount?: number;
+  preferredContactMethod?: 'PHONE' | 'WHATSAPP' | 'IN_APP';
+  categoryDetails?: Record<string, string | number | boolean | string[]>;
+}
+
+export interface OnboardingConsentRequestDto {
+  scope: 'PERSONALIZATION_PREFERENCES' | 'SEARCH_ALERTS' | 'ANALYTICS';
+  granted: boolean;
+  policyText?: string;
+}
+
+export interface OnboardingSessionStateDto {
+  sessionId: string;
+  primaryIntent?: 'LANDLORD' | 'RENTER' | null;
+  renterCategory?: 'STUDENT' | 'FAMILY' | 'JOB_HOLDER' | 'SHORT_STAY' | null;
+  genderPreference?: 'MALE_ONLY' | 'FEMALE_ONLY' | 'MIXED' | 'PREFER_NOT_TO_SAY' | null;
+  shortStayReason?: string | null;
+  customReasonExplanation?: string | null;
+  stayDurationPreset?: string | null;
+  stayStartDate?: string | null;
+  stayEndDate?: string | null;
+  stayNights?: number | null;
+  consentGranted: boolean;
+  consentGrantedAt?: string | null;
+  preferences?: OnboardingPreferencesRequestDto | null;
+  updatedAt: string;
+}
+
+export interface PreferenceHistoryItemDto {
+  id: string;
+  changeType: string;
+  summary: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AdminOnboardingAnalyticsDto {
+  totalSessions: number;
+  intentCounts: Record<string, number>;
+  categoryDistribution: Record<string, number>;
+  stayPurposeDistribution: Record<string, number>;
+  stayDurationDistribution: Record<string, number>;
+  shortStayReasonDistribution: Record<string, number>;
+  genderPreferenceDistribution: Record<string, number>;
+  localityDemand: Array<{ localityId: string; name: string; count: number }>;
+  budgetDistribution: Record<string, number>;
+  propertyTypeDemand: Record<string, number>;
+  amenityDemand: Record<string, number>;
+  accessibilityDemandCount: number;
+  recommendationViewsCount: number;
+  recommendationClicksCount: number;
+  searchQueriesCount: number;
+  inquiriesCount: number;
 }

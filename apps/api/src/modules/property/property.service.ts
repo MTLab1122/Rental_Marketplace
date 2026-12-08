@@ -975,8 +975,8 @@ export class PropertyService {
     const limit = query.limit ? Math.min(query.limit, 100) : 20;
 
     // Strict Tenant Segregation:
-    // If student tenant -> ONLY STUDENTS_ONLY
-    // If family tenant -> ONLY FAMILIES_ONLY
+    // STUDENT -> STUDENTS_ONLY, FAMILY -> FAMILIES_ONLY,
+    // JOB_HOLDER -> JOB_HOLDERS_ONLY, SHORT_STAY -> supportsShortStay / SHORT_STAY_ONLY
     let enforcedEligibility: PropertyEligibility | undefined = undefined;
 
     const effectiveTenantType = currentUser?.tenantType ?? query.tenantType;
@@ -985,9 +985,41 @@ export class PropertyService {
       enforcedEligibility = PropertyEligibility.STUDENTS_ONLY;
     } else if (effectiveTenantType === TenantType.FAMILY) {
       enforcedEligibility = PropertyEligibility.FAMILIES_ONLY;
+    } else if (effectiveTenantType === TenantType.JOB_HOLDER) {
+      enforcedEligibility = PropertyEligibility.JOB_HOLDERS_ONLY;
+    } else if (effectiveTenantType === TenantType.SHORT_STAY) {
+      // Short stay requires short-stay capability (handled below alongside SHORT_STAY_ONLY)
+      enforcedEligibility = undefined;
     } else if (query.eligibility) {
       enforcedEligibility = query.eligibility;
     }
+
+    const genderFilter =
+      query.genderPreference === 'MALE_ONLY'
+        ? { genderPolicy: 'MALE_ONLY' as any }
+        : query.genderPreference === 'FEMALE_ONLY'
+          ? { genderPolicy: 'FEMALE_ONLY' as any }
+          : query.genderPreference === 'MIXED'
+            ? { genderPolicy: 'MIXED' as any }
+            : query.genderPreference === 'PREFER_NOT_TO_SAY'
+              ? { OR: [{ genderPolicy: 'MIXED' as any }, { genderPolicy: null }] }
+              : {};
+
+    const shortStayFilter: Prisma.PropertyWhereInput =
+      effectiveTenantType === TenantType.SHORT_STAY || query.supportsShortStay
+        ? {
+            OR: [
+              { supportsShortStay: true },
+              { eligibility: PropertyEligibility.SHORT_STAY_ONLY as any },
+            ],
+            ...(query.stayNights !== undefined && {
+              AND: [
+                { OR: [{ minStayDays: null }, { minStayDays: { lte: query.stayNights } }] },
+                { OR: [{ maxStayDays: null }, { maxStayDays: { gte: query.stayNights } }] },
+              ],
+            }),
+          }
+        : {};
 
     // Build Prisma where clause with hard canonical public invariants
     const whereClause: Prisma.PropertyWhereInput = {
@@ -999,6 +1031,17 @@ export class PropertyService {
         deletedAt: null,
       },
       ...(enforcedEligibility && { eligibility: enforcedEligibility }),
+      ...genderFilter,
+      ...shortStayFilter,
+      ...(query.requiresAccessibility && { isAccessible: true }),
+      ...(query.requiresParking && { parkingAvailable: true }),
+      ...(query.petPolicy && { petPolicy: { equals: query.petPolicy, mode: 'insensitive' } }),
+      ...(query.guestCount !== undefined && {
+        OR: [{ maxOccupancy: null }, { maxOccupancy: { gte: query.guestCount } }],
+      }),
+      ...(query.verifiedLandlordsOnly && {
+        landlord: { isVerified: true },
+      }),
       ...(query.localityId && { localityId: query.localityId }),
       ...(query.propertyType && { propertyType: query.propertyType }),
       ...((query.minRent !== undefined || query.maxRent !== undefined) && {
@@ -1020,8 +1063,19 @@ export class PropertyService {
       ...(query.minBathrooms !== undefined && {
         bathrooms: { gte: query.minBathrooms },
       }),
+      ...(query.furnishing &&
+        query.furnishing !== 'Any' && {
+          furnishing: { equals: query.furnishing, mode: 'insensitive' },
+        }),
       ...(query.furnished !== undefined && {
         furnishing: query.furnished === true || query.furnished === 'true' ? { not: null } : null,
+      }),
+      ...(query.search && {
+        OR: [
+          { title: { contains: query.search, mode: 'insensitive' } },
+          { description: { contains: query.search, mode: 'insensitive' } },
+          { address: { contains: query.search, mode: 'insensitive' } },
+        ],
       }),
       ...(query.amenityIds && query.amenityIds.length > 0
         ? {
@@ -1036,11 +1090,13 @@ export class PropertyService {
 
     // Sort order definition
     let orderBy: Prisma.PropertyOrderByWithRelationInput[] = [{ createdAt: 'desc' }];
-    if (query.sort === 'lowest_rent') {
+    if (query.sort === 'lowest_rent' || query.sortBy === 'PRICE_ASC') {
       orderBy = [{ monthlyRentPkr: 'asc' }, { id: 'asc' }];
-    } else if (query.sort === 'highest_rent') {
+    } else if (query.sort === 'highest_rent' || query.sortBy === 'PRICE_DESC') {
       orderBy = [{ monthlyRentPkr: 'desc' }, { id: 'desc' }];
-    } else if (query.sort === 'newest') {
+    } else if (query.sortBy === 'POPULARITY') {
+      orderBy = [{ viewCount: 'desc' }, { id: 'desc' }];
+    } else if (query.sort === 'newest' || query.sortBy === 'NEWEST') {
       orderBy = [{ createdAt: 'desc' }, { id: 'desc' }];
     }
 
@@ -1132,7 +1188,7 @@ export class PropertyService {
       ).toString('base64');
     }
 
-    // Strip private landlord details for public search
+    // Strip private landlord details & raw exact coordinates from public search listings
     const publicSafeItems = paginatedItems.map((p) => ({
       id: p.id,
       title: p.title,
@@ -1142,16 +1198,20 @@ export class PropertyService {
       propertyType: p.propertyType,
       monthlyRentPkr: Number(p.monthlyRentPkr),
       securityDepositPkr: Number(p.securityDepositPkr),
+      dailyRentPkr: (p as any).dailyRentPkr ? Number((p as any).dailyRentPkr) : null,
+      weeklyRentPkr: (p as any).weeklyRentPkr ? Number((p as any).weeklyRentPkr) : null,
       bedrooms: p.bedrooms,
       bathrooms: p.bathrooms,
       areaSqFt: p.areaSqFt ? Number(p.areaSqFt) : null,
       furnishing: p.furnishing,
+      genderPolicy: (p as any).genderPolicy || null,
+      supportsShortStay: Boolean((p as any).supportsShortStay),
+      minStayDays: (p as any).minStayDays ?? null,
+      maxStayDays: (p as any).maxStayDays ?? null,
+      isAccessible: Boolean((p as any).isAccessible),
+      parkingAvailable: Boolean((p as any).parkingAvailable),
       addressNote: p.addressNote,
       locality: p.locality,
-      coordinates: {
-        latitude: Number(p.latitude),
-        longitude: Number(p.longitude),
-      },
       isAvailable: p.isAvailable,
       isFeatured: p.isFeatured,
       viewCount: p.viewCount,
@@ -1221,6 +1281,19 @@ export class PropertyService {
       ) {
         throw new NotFoundException(`Property '${idOrSlug}' not found.`);
       }
+      if (
+        currentUser?.tenantType === TenantType.JOB_HOLDER &&
+        property.eligibility !== PropertyEligibility.JOB_HOLDERS_ONLY
+      ) {
+        throw new NotFoundException(`Property '${idOrSlug}' not found.`);
+      }
+      if (
+        currentUser?.tenantType === TenantType.SHORT_STAY &&
+        !(property as { supportsShortStay?: boolean }).supportsShortStay &&
+        property.eligibility !== PropertyEligibility.SHORT_STAY_ONLY
+      ) {
+        throw new NotFoundException(`Property '${idOrSlug}' not found.`);
+      }
     }
 
     // Increment view count asynchronously
@@ -1254,10 +1327,13 @@ export class PropertyService {
         slug: property.locality.slug,
         postalCode: property.locality.postalCode,
       },
-      coordinates: {
-        latitude: Number(property.latitude),
-        longitude: Number(property.longitude),
-      },
+      coordinates:
+        isOwner || isAdmin
+          ? {
+              latitude: Number(property.latitude),
+              longitude: Number(property.longitude),
+            }
+          : undefined,
       isAvailable: property.isAvailable,
       isFeatured: property.isFeatured,
       viewCount: property.viewCount + 1,

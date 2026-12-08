@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { TenantType } from '@rental-peshawar/shared-types';
 
 interface User {
@@ -32,13 +32,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Read cached tenant preference and auth session
     if (typeof window !== 'undefined') {
-      const savedToken = localStorage.getItem('peshawar_token');
+      const savedToken =
+        localStorage.getItem('peshawar_token') ||
+        localStorage.getItem('accessToken') ||
+        localStorage.getItem('token');
       const savedUser = localStorage.getItem('peshawar_user');
       const savedType = localStorage.getItem('peshawar_tenant_type') as TenantType;
 
       if (savedToken && savedUser) {
         try {
           setToken(savedToken);
+          localStorage.setItem('peshawar_token', savedToken);
+          localStorage.setItem('accessToken', savedToken);
+          localStorage.setItem('token', savedToken);
           const parsed = JSON.parse(savedUser);
           setUser(parsed);
           if (parsed.tenantType) {
@@ -55,14 +61,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const setTenantType = (type: TenantType) => {
+  const setTenantType = useCallback((type: TenantType) => {
     setTenantTypeState(type);
     if (typeof window !== 'undefined') {
       localStorage.setItem('peshawar_tenant_type', type);
     }
-  };
+  }, []);
 
-  const login = (newToken: string, newUser: User) => {
+  const login = useCallback((newToken: string, newUser: User) => {
     setToken(newToken);
     setUser(newUser);
     if (newUser.tenantType) {
@@ -70,37 +76,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     if (typeof window !== 'undefined') {
       localStorage.setItem('peshawar_token', newToken);
+      localStorage.setItem('accessToken', newToken);
+      localStorage.setItem('token', newToken);
       localStorage.setItem('peshawar_user', JSON.stringify(newUser));
       if (newUser.tenantType) {
         localStorage.setItem('peshawar_tenant_type', newUser.tenantType);
       }
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setToken(null);
     setUser(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('peshawar_token');
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('token');
       localStorage.removeItem('peshawar_user');
     }
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        tenantType,
-        setTenantType,
-        login,
-        logout,
-        isAuthenticated: !!token,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const contextValue = useMemo(
+    () => ({
+      user,
+      token,
+      tenantType,
+      setTenantType,
+      login,
+      logout,
+      isAuthenticated: !!token,
+    }),
+    [user, token, tenantType, setTenantType, login, logout],
   );
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

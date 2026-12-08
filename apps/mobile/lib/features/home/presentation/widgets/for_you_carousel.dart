@@ -24,7 +24,7 @@ class ForYouCarousel extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                '✨ Recommended For You',
+                'Recommended For You',
                 style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -150,7 +150,7 @@ class ForYouCarousel extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '📍 ${prop.localityName}',
+                              prop.localityName,
                               style: const TextStyle(
                                   fontSize: 11, color: Colors.black54),
                             ),

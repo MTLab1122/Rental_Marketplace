@@ -87,50 +87,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.school, size: 18),
-                        label: const Text('Student'),
-                        onPressed: () => setState(() => _tenantType = TenantType.student),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: _tenantType == TenantType.student
-                              ? AppTheme.studentsOnlyBg
-                              : Colors.white,
-                          foregroundColor: _tenantType == TenantType.student
-                              ? AppTheme.studentsOnlyText
-                              : Colors.grey.shade700,
-                          side: BorderSide(
-                            color: _tenantType == TenantType.student
-                                ? AppTheme.studentsOnlyText
-                                : Colors.grey.shade300,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.family_restroom, size: 18),
-                        label: const Text('Family'),
-                        onPressed: () => setState(() => _tenantType = TenantType.family),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: _tenantType == TenantType.family
-                              ? AppTheme.familiesOnlyBg
-                              : Colors.white,
-                          foregroundColor: _tenantType == TenantType.family
-                              ? AppTheme.familiesOnlyText
-                              : Colors.grey.shade700,
-                          side: BorderSide(
-                            color: _tenantType == TenantType.family
-                                ? AppTheme.familiesOnlyText
-                                : Colors.grey.shade300,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: TenantType.values.map((category) {
+                    final selected = _tenantType == category;
+                    return ChoiceChip(
+                      label: Text(category.label),
+                      selected: selected,
+                      onSelected: (_) => setState(() => _tenantType = category),
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 16),
 

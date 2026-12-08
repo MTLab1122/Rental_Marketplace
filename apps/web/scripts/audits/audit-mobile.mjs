@@ -19,7 +19,12 @@ if (!homePageContent.includes('max-w-7xl')) {
 
 // 2. Verify mobile navigation drawer and hamburger toggle in Navbar
 const navbarContent = fs.readFileSync(path.join(webDir, 'components/Navbar.tsx'), 'utf8');
-if (!navbarContent.includes('md:hidden') || !navbarContent.includes('aria-label=')) {
+if (
+  !navbarContent.includes('2xl:hidden') ||
+  !navbarContent.includes('mobile-nav-panel') ||
+  !navbarContent.includes('aria-expanded=') ||
+  !navbarContent.includes('aria-hidden=')
+) {
   console.error('FAIL: Mobile drawer navigation or accessible toggle missing in Navbar');
   mobileErrors++;
 } else {

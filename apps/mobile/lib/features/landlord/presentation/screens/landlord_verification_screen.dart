@@ -202,7 +202,7 @@ class _LandlordVerificationScreenState
           const Text('Verification Record', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const Divider(height: 20),
           _buildRow('Document Type', 'National Identity Card (CNIC)'),
-          _buildRow('Masked CNIC', docNumber.isNotEmpty ? docNumber : '17301-*******-1'),
+          _buildRow('Masked CNIC', docNumber.isNotEmpty ? docNumber : 'Not provided'),
           _buildRow('Status', 'Approved & Active'),
           if (reviewedAt.isNotEmpty) _buildRow('Approved At', reviewedAt),
         ],

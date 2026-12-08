@@ -137,7 +137,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final tenantTypeStr = tenantType == TenantType.student ? 'STUDENT' : 'FAMILY';
+      final tenantTypeStr = tenantType.apiValue;
       final response = await _apiClient.post(
         '/auth/register',
         data: {

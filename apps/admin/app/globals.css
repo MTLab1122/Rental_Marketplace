@@ -5,6 +5,14 @@
 :root {
   --background: #0f172a;
   --foreground: #f8fafc;
+  --motion-fast: 140ms;
+  --motion-control: 180ms;
+  --motion-route: 320ms;
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -14,6 +22,7 @@ body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  overflow-x: clip;
 }
 
 * {
@@ -23,5 +32,88 @@ body {
 a {
   text-decoration: none;
   color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+button:not(:disabled) {
+  transition-property: transform, box-shadow, background-color, border-color, color, opacity;
+  transition-duration: var(--motion-control);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+a[href] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease-out);
+}
+
+.admin-motion-card {
+  transition:
+    transform var(--motion-control) var(--motion-ease-out),
+    box-shadow var(--motion-control) var(--motion-ease-out),
+    border-color var(--motion-control) var(--motion-ease-out);
+}
+
+.admin-drawer-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+  visibility: hidden;
+}
+
+.admin-drawer-backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+  visibility: visible;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .admin-motion-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(56 189 248 / 35%);
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-motion-drawer[data-open='false'] {
+    transition:
+      transform 300ms var(--motion-ease-out),
+      visibility 0s linear 300ms;
+    visibility: hidden;
+  }
+
+  .admin-motion-drawer[data-open='true'] {
+    transition-delay: 0s;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .admin-motion-card:hover {
+    transform: none;
+  }
+
+  .admin-motion-drawer,
+  .admin-drawer-backdrop {
+    transition-duration: 0.01ms !important;
+  }
 }
 

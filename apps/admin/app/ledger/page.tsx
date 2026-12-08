@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminShell from '../../components/AdminShell';
 import { getLedgerReconciliationAdmin, postLedgerAdjustmentAdmin } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AdminLedgerPage() {
   const [report, setReport] = useState<any>(null);
@@ -196,89 +197,91 @@ export default function AdminLedgerPage() {
         </div>
 
         {/* Modal: Post Ledger Adjustment */}
-        {showAdjustModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-md w-full shadow-2xl">
-              <h2 className="text-lg font-bold text-white mb-2">Post Audit Adjustment Entry</h2>
-              <p className="text-xs text-slate-400 mb-4">
-                Ledger entries are strictly immutable. Adjustments create an opposing balancing
-                transaction.
-              </p>
+        <AdminModalPresence open={showAdjustModal}>
+          {showAdjustModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-md w-full shadow-2xl">
+                <h2 className="text-lg font-bold text-white mb-2">Post Audit Adjustment Entry</h2>
+                <p className="text-xs text-slate-400 mb-4">
+                  Ledger entries are strictly immutable. Adjustments create an opposing balancing
+                  transaction.
+                </p>
 
-              <form onSubmit={handlePostAdjustment} className="space-y-4 text-sm">
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">
-                    Adjustment Amount (PKR)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={adjustAmount}
-                    onChange={(e) =>
-                      setAdjustAmount(e.target.value === '' ? '' : Number(e.target.value))
-                    }
-                    placeholder="Positive amount"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
-                  />
-                </div>
+                <form onSubmit={handlePostAdjustment} className="space-y-4 text-sm">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Adjustment Amount (PKR)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      value={adjustAmount}
+                      onChange={(e) =>
+                        setAdjustAmount(e.target.value === '' ? '' : Number(e.target.value))
+                      }
+                      placeholder="Positive amount"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Description</label>
-                  <input
-                    type="text"
-                    required
-                    value={adjustDesc}
-                    onChange={(e) => setAdjustDesc(e.target.value)}
-                    placeholder="e.g. Reconciliation discrepancy correction"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">Description</label>
+                    <input
+                      type="text"
+                      required
+                      value={adjustDesc}
+                      onChange={(e) => setAdjustDesc(e.target.value)}
+                      placeholder="e.g. Reconciliation discrepancy correction"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">Audit Reason</label>
-                  <input
-                    type="text"
-                    required
-                    value={adjustReason}
-                    onChange={(e) => setAdjustReason(e.target.value)}
-                    placeholder="Regulatory or banking reference"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">Audit Reason</label>
+                    <input
+                      type="text"
+                      required
+                      value={adjustReason}
+                      onChange={(e) => setAdjustReason(e.target.value)}
+                      placeholder="Regulatory or banking reference"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">
-                    Related Booking ID (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={adjustBookingId}
-                    onChange={(e) => setAdjustBookingId(e.target.value)}
-                    placeholder="UUID"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white font-mono text-xs"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Related Booking ID (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={adjustBookingId}
+                      onChange={(e) => setAdjustBookingId(e.target.value)}
+                      placeholder="UUID"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white font-mono text-xs"
+                    />
+                  </div>
 
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAdjustModal(false)}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={adjustSubmitting}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow disabled:opacity-50"
-                  >
-                    {adjustSubmitting ? 'Posting...' : 'Post Entry'}
-                  </button>
-                </div>
-              </form>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAdjustModal(false)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={adjustSubmitting}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow disabled:opacity-50"
+                    >
+                      {adjustSubmitting ? 'Posting...' : 'Post Entry'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </AdminModalPresence>
       </div>
     </AdminShell>
   );

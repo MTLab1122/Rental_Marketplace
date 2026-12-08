@@ -33,15 +33,15 @@ export default function AdminOverviewPage() {
   }, []);
 
   const overview = analytics?.overview || {
-    totalUsers: 142,
-    activeUsers: 139,
-    totalProperties: 52,
-    activeListings: 46,
+    totalUsers: 0,
+    activeUsers: 0,
+    totalProperties: 0,
+    activeListings: 0,
     pendingReviewListings: pendingProperties.length,
-    totalInquiries: 88,
-    totalReports: 2,
-    conversionPercent: 5.2,
-    avgModerationHours: 1.8,
+    totalInquiries: 0,
+    totalReports: 0,
+    conversionPercent: 0,
+    avgModerationHours: 0,
   };
 
   return (
@@ -57,9 +57,9 @@ export default function AdminOverviewPage() {
           </p>
         </div>
         <div className="flex items-center space-x-3">
-          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-            All Services Operational
+          <span className="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+            <span className="w-2 h-2 rounded-sm bg-emerald-500 mr-2"></span>
+            Live Telemetry Feed
           </span>
         </div>
       </div>
@@ -72,10 +72,10 @@ export default function AdminOverviewPage() {
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
+        <div className="admin-motion-card p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
             <span>Total Users</span>
-            <span className="text-lg">👥</span>
+            <span className="text-[10px] font-mono text-slate-500">USR</span>
           </div>
           <div className="mt-3 text-2xl font-bold text-slate-100">{overview.totalUsers}</div>
           <div className="mt-1 text-xs text-emerald-400 font-medium">
@@ -83,10 +83,10 @@ export default function AdminOverviewPage() {
           </div>
         </div>
 
-        <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
+        <div className="admin-motion-card p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
             <span>Active Listings</span>
-            <span className="text-lg">🏠</span>
+            <span className="text-[10px] font-mono text-slate-500">LST</span>
           </div>
           <div className="mt-3 text-2xl font-bold text-slate-100">{overview.activeListings}</div>
           <div className="mt-1 text-xs text-sky-400 font-medium">
@@ -94,24 +94,24 @@ export default function AdminOverviewPage() {
           </div>
         </div>
 
-        <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
+        <div className="admin-motion-card p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
             <span>Moderation Queue</span>
-            <span className="text-lg">🛡️</span>
+            <span className="text-[10px] font-mono text-slate-500">MOD</span>
           </div>
           <div className="mt-3 text-2xl font-bold text-slate-100">{pendingProperties.length}</div>
           <div className="mt-1 text-xs text-amber-400 font-medium">Pending Admin Inspection</div>
         </div>
 
-        <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
+        <div className="admin-motion-card p-5 rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
             <span>Moderation SLA</span>
-            <span className="text-lg">⚡</span>
+            <span className="text-[10px] font-mono text-slate-500">SLA</span>
           </div>
           <div className="mt-3 text-2xl font-bold text-slate-100">
             {overview.avgModerationHours} hrs
           </div>
-          <div className="mt-1 text-xs text-purple-400 font-medium">Avg Turnaround Time</div>
+          <div className="mt-1 text-xs text-sky-400 font-medium">Avg Turnaround Time</div>
         </div>
       </div>
 
@@ -153,7 +153,13 @@ export default function AdminOverviewPage() {
                       {p.localityName || p.locality?.name} • PKR{' '}
                       {p.monthlyRentPkr?.toLocaleString()}/mo •{' '}
                       <span className="text-amber-400 font-medium">
-                        {p.eligibility === 'STUDENTS_ONLY' ? 'Students' : 'Families'}
+                        {p.eligibility === 'STUDENTS_ONLY'
+                          ? 'Students'
+                          : p.eligibility === 'FAMILIES_ONLY'
+                            ? 'Families'
+                            : p.eligibility === 'JOB_HOLDERS_ONLY'
+                              ? 'Job Holders'
+                              : 'Short Stay'}
                       </span>
                     </div>
                   </div>
@@ -202,7 +208,7 @@ export default function AdminOverviewPage() {
                       {v.user?.fullName || v.fullName || 'Landlord Applicant'}
                     </div>
                     <div className="text-xs text-slate-400">
-                      CNIC: {v.cnicNumberMasked || '17301-*******-1'} •{' '}
+                      CNIC: {v.cnicNumberMasked || 'Not provided'} •{' '}
                       {v.user?.phoneNumber || v.phoneNumber}
                     </div>
                   </div>

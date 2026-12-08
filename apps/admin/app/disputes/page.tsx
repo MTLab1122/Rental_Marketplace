@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import AdminShell from '../../components/AdminShell';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import { getAllDisputesAdmin, resolveDisputeAdmin, refundPaymentAdmin } from '../../lib/api';
 
 export default function AdminDisputesPage() {
@@ -145,7 +146,7 @@ export default function AdminDisputesPage() {
                           : '—'}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                           {d.status}
                         </span>
                       </td>
@@ -169,78 +170,80 @@ export default function AdminDisputesPage() {
         )}
 
         {/* Resolve Modal */}
-        {selectedDispute && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-lg w-full shadow-2xl">
-              <h2 className="text-lg font-bold text-white mb-2">Mediation Resolution Console</h2>
-              <p className="text-xs text-slate-400 mb-4">
-                Dispute #{selectedDispute.id.substring(0, 8)} • {selectedDispute.category}
-              </p>
+        <AdminModalPresence open={!!selectedDispute}>
+          {selectedDispute && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-lg w-full shadow-2xl">
+                <h2 className="text-lg font-bold text-white mb-2">Mediation Resolution Console</h2>
+                <p className="text-xs text-slate-400 mb-4">
+                  Dispute #{selectedDispute.id.substring(0, 8)} • {selectedDispute.category}
+                </p>
 
-              <form onSubmit={handleResolve} className="space-y-4 text-sm">
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">
-                    Resolution Decision
-                  </label>
-                  <select
-                    value={resolveStatus}
-                    onChange={(e: any) => setResolveStatus(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
-                  >
-                    <option value="RESOLVED">RESOLVED (Remedy or Disbursed)</option>
-                    <option value="REJECTED">REJECTED (Claim Invalidated)</option>
-                  </select>
-                </div>
+                <form onSubmit={handleResolve} className="space-y-4 text-sm">
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Resolution Decision
+                    </label>
+                    <select
+                      value={resolveStatus}
+                      onChange={(e: any) => setResolveStatus(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
+                    >
+                      <option value="RESOLVED">RESOLVED (Remedy or Disbursed)</option>
+                      <option value="REJECTED">REJECTED (Claim Invalidated)</option>
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">
-                    Official Resolution Findings
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={resolutionText}
-                    onChange={(e) => setResolutionText(e.target.value)}
-                    placeholder="Document investigation findings, agreed remediations, or eviction decisions..."
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-xs"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Official Resolution Findings
+                    </label>
+                    <textarea
+                      rows={4}
+                      required
+                      value={resolutionText}
+                      onChange={(e) => setResolutionText(e.target.value)}
+                      placeholder="Document investigation findings, agreed remediations, or eviction decisions..."
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white text-xs"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-slate-300 font-medium mb-1">
-                    Escrow Refund to Tenant (PKR, Optional)
-                  </label>
-                  <input
-                    type="number"
-                    value={refundAmount}
-                    onChange={(e) =>
-                      setRefundAmount(e.target.value === '' ? '' : Number(e.target.value))
-                    }
-                    placeholder="e.g. 25000"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Escrow Refund to Tenant (PKR, Optional)
+                    </label>
+                    <input
+                      type="number"
+                      value={refundAmount}
+                      onChange={(e) =>
+                        setRefundAmount(e.target.value === '' ? '' : Number(e.target.value))
+                      }
+                      placeholder="e.g. 25000"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white"
+                    />
+                  </div>
 
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDispute(null)}
-                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow disabled:opacity-50"
-                  >
-                    {submitting ? 'Applying...' : 'Enforce Resolution'}
-                  </button>
-                </div>
-              </form>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDispute(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow disabled:opacity-50"
+                    >
+                      {submitting ? 'Applying...' : 'Enforce Resolution'}
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </AdminModalPresence>
       </div>
     </AdminShell>
   );

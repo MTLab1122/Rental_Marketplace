@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { getAdminReports, resolveReport, dismissReport } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function ReportsManagementPage() {
   const [reports, setReports] = useState<any[]>([]);
@@ -63,7 +64,7 @@ export default function ReportsManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>⚠️</span> Report Resolution Console
+            Report Resolution Console
           </h1>
           <p className="text-sm text-slate-400">
             Moderate community reports regarding fraudulent listings, spam, safety issues, or
@@ -156,7 +157,7 @@ export default function ReportsManagementPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-800 text-slate-200 border border-slate-700">
+                      <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-800 text-slate-200 border border-slate-700">
                         {r.category || r.reason || 'GENERAL'}
                       </span>
                     </td>
@@ -191,17 +192,17 @@ export default function ReportsManagementPage() {
                     </td>
                     <td className="px-6 py-4">
                       {r.status === 'PENDING' && (
-                        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-950 text-amber-400 border border-amber-800">
+                        <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-amber-950 text-amber-400 border border-amber-800">
                           Pending
                         </span>
                       )}
                       {r.status === 'RESOLVED' && (
-                        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
+                        <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800">
                           Resolved
                         </span>
                       )}
                       {r.status === 'DISMISSED' && (
-                        <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                        <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-slate-800 text-slate-400 border border-slate-700">
                           Dismissed
                         </span>
                       )}
@@ -251,112 +252,114 @@ export default function ReportsManagementPage() {
       </div>
 
       {/* Report Details & Resolution Modal */}
-      {selectedReport && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-lg text-white">
-                {actionType === 'RESOLVE'
-                  ? 'Resolve Report'
-                  : actionType === 'DISMISS'
-                    ? 'Dismiss Report'
-                    : 'Report Inspection'}
-              </h3>
-              <button
-                onClick={() => {
-                  setSelectedReport(null);
-                  setActionType(null);
-                }}
-                className="text-slate-400 hover:text-white text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Category / Reason:</span>
-                <span className="font-semibold text-white">
-                  {selectedReport.category || selectedReport.reason}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-1">Report Description:</span>
-                <p className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-slate-200 text-xs">
-                  {selectedReport.description ||
-                    selectedReport.details ||
-                    'No additional description provided.'}
-                </p>
+      <AdminModalPresence open={!!selectedReport}>
+        {selectedReport && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 className="font-bold text-lg text-white">
+                  {actionType === 'RESOLVE'
+                    ? 'Resolve Report'
+                    : actionType === 'DISMISS'
+                      ? 'Dismiss Report'
+                      : 'Report Inspection'}
+                </h3>
+                <button
+                  onClick={() => {
+                    setSelectedReport(null);
+                    setActionType(null);
+                  }}
+                  className="text-slate-400 hover:text-white text-lg"
+                >
+                  Close
+                </button>
               </div>
 
-              {selectedReport.property && (
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
-                  <span className="font-semibold text-sky-400 block mb-1">Target Property:</span>
-                  <div className="text-slate-200">{selectedReport.property.title}</div>
-                  <div className="text-slate-400">
-                    {selectedReport.property.locality?.name || 'Peshawar'}
-                  </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Category / Reason:</span>
+                  <span className="font-semibold text-white">
+                    {selectedReport.category || selectedReport.reason}
+                  </span>
                 </div>
-              )}
-
-              {selectedReport.resolutionNotes && (
                 <div>
-                  <span className="text-slate-400 block mb-1">Previous Resolution Notes:</span>
+                  <span className="text-slate-400 block mb-1">Report Description:</span>
                   <p className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-slate-200 text-xs">
-                    {selectedReport.resolutionNotes}
+                    {selectedReport.description ||
+                      selectedReport.details ||
+                      'No additional description provided.'}
                   </p>
                 </div>
-              )}
 
-              {actionType && (
-                <div>
-                  <label className="text-slate-300 block font-medium mb-1">
-                    {actionType === 'RESOLVE'
-                      ? 'Resolution Notes (Remediation Taken):'
-                      : 'Dismissal Reason / Notes:'}
-                  </label>
-                  <textarea
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
-                    rows={3}
-                    placeholder="Provide details on the investigation, moderator action, or dismissal justification..."
-                    value={resolutionNotes}
-                    onChange={(e) => setResolutionNotes(e.target.value)}
-                  />
-                </div>
-              )}
-            </div>
+                {selectedReport.property && (
+                  <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs">
+                    <span className="font-semibold text-sky-400 block mb-1">Target Property:</span>
+                    <div className="text-slate-200">{selectedReport.property.title}</div>
+                    <div className="text-slate-400">
+                      {selectedReport.property.locality?.name || 'Peshawar'}
+                    </div>
+                  </div>
+                )}
 
-            <div className="pt-4 flex justify-end gap-3">
-              <button
-                onClick={() => {
-                  setSelectedReport(null);
-                  setActionType(null);
-                }}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
-              >
-                Close
-              </button>
-              {actionType && (
+                {selectedReport.resolutionNotes && (
+                  <div>
+                    <span className="text-slate-400 block mb-1">Previous Resolution Notes:</span>
+                    <p className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-slate-200 text-xs">
+                      {selectedReport.resolutionNotes}
+                    </p>
+                  </div>
+                )}
+
+                {actionType && (
+                  <div>
+                    <label className="text-slate-300 block font-medium mb-1">
+                      {actionType === 'RESOLVE'
+                        ? 'Resolution Notes (Remediation Taken):'
+                        : 'Dismissal Reason / Notes:'}
+                    </label>
+                    <textarea
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
+                      rows={3}
+                      placeholder="Provide details on the investigation, moderator action, or dismissal justification..."
+                      value={resolutionNotes}
+                      onChange={(e) => setResolutionNotes(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 flex justify-end gap-3">
                 <button
-                  onClick={handleAction}
-                  disabled={actionLoading || !resolutionNotes.trim()}
-                  className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50 transition ${
-                    actionType === 'RESOLVE'
-                      ? 'bg-emerald-600 hover:bg-emerald-500'
-                      : 'bg-slate-700 hover:bg-slate-600'
-                  }`}
+                  onClick={() => {
+                    setSelectedReport(null);
+                    setActionType(null);
+                  }}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
                 >
-                  {actionLoading
-                    ? 'Saving...'
-                    : actionType === 'RESOLVE'
-                      ? 'Confirm Resolution'
-                      : 'Confirm Dismissal'}
+                  Close
                 </button>
-              )}
+                {actionType && (
+                  <button
+                    onClick={handleAction}
+                    disabled={actionLoading || !resolutionNotes.trim()}
+                    className={`px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50 transition ${
+                      actionType === 'RESOLVE'
+                        ? 'bg-emerald-600 hover:bg-emerald-500'
+                        : 'bg-slate-700 hover:bg-slate-600'
+                    }`}
+                  >
+                    {actionLoading
+                      ? 'Saving...'
+                      : actionType === 'RESOLVE'
+                        ? 'Confirm Resolution'
+                        : 'Confirm Dismissal'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

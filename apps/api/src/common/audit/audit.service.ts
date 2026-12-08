@@ -33,19 +33,34 @@ export class AuditService {
         ? (maskSensitiveData(params.after) as Record<string, unknown>)
         : undefined;
 
-      // Asynchronously log to database without blocking primary execution
-      await this.prisma.auditLog.create({
-        data: {
-          actorId: params.actorId || undefined,
-          action: params.action,
-          targetType: params.targetType,
-          targetId: params.targetId || undefined,
-          before: (sanitizedBefore as any) || undefined,
-          after: (sanitizedAfter as any) || undefined,
-          ipAddress: params.ipAddress || undefined,
-          userAgent: params.userAgent || undefined,
-        },
-      });
+      const isDbConnected =
+        typeof (this.prisma as unknown as { isDbConnected?: () => boolean }).isDbConnected ===
+        'function'
+          ? (this.prisma as unknown as { isDbConnected: () => boolean }).isDbConnected()
+          : Boolean((this.prisma as unknown as { auditLog?: unknown }).auditLog);
+
+      if (
+        isDbConnected &&
+        (
+          this.prisma as unknown as {
+            auditLog?: { create: (...args: unknown[]) => Promise<unknown> };
+          }
+        ).auditLog
+      ) {
+        // Asynchronously log to database without blocking primary execution
+        await this.prisma.auditLog.create({
+          data: {
+            actorId: params.actorId || undefined,
+            action: params.action,
+            targetType: params.targetType,
+            targetId: params.targetId || undefined,
+            before: (sanitizedBefore as any) || undefined,
+            after: (sanitizedAfter as any) || undefined,
+            ipAddress: params.ipAddress || undefined,
+            userAgent: params.userAgent || undefined,
+          },
+        });
+      }
 
       this.logger.log(
         `[AUDIT] Action: ${params.action} | Target: ${params.targetType}:${params.targetId || 'N/A'} | Actor: ${params.actorId || 'SYSTEM'}`,

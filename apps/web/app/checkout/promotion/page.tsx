@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../../lib/auth-context';
+import { CheckIcon } from '../../../components/Icons';
 
 export default function PromotionCheckoutPage() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const defaultProperty = user ? `${user.id.slice(0, 8)}` : '';
 
   const [packageType, setPackageType] = useState<
@@ -22,6 +23,7 @@ export default function PromotionCheckoutPage() {
     'MEEZAN_BANK',
   );
   const [submitted, setSubmitted] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const packagePrices = {
@@ -52,37 +54,86 @@ export default function PromotionCheckoutPage() {
     : 0;
   const finalPrice = Math.max(0, basePrice - discountAmount);
 
-  const handleApplyPromo = (e: React.FormEvent) => {
+  const handleApplyPromo = async (e: React.FormEvent) => {
     e.preventDefault();
     setPromoError(null);
     const code = promoCode.trim().toUpperCase();
+    if (!code) {
+      setPromoError('Enter a promo code to validate.');
+      return;
+    }
 
-    if (code === 'PESHAWAR2026' || code === 'WELCOME20') {
-      setAppliedPromo({ code, discountPct: 20 });
-    } else if (code === 'FIRSTBOOST50') {
-      setAppliedPromo({ code, discountPct: 50 });
-    } else {
-      setPromoError('Invalid or expired promo code. Try "PESHAWAR2026" or "WELCOME20".');
+    try {
+      const res = await fetch('/api/v1/monetization/promo-codes/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, applicableType: packageType }),
+      });
+      const json = await res.json().catch(() => null);
+      const data = json?.data ?? json;
+      if (!res.ok || data?.valid === false) {
+        setAppliedPromo(null);
+        setPromoError(
+          json?.error?.message || json?.message || 'Invalid, inactive, or expired promo code.',
+        );
+        return;
+      }
+      const pct = Number(data?.discountPercentage ?? data?.discountPct ?? 0);
+      setAppliedPromo({ code, discountPct: pct });
+    } catch {
+      setPromoError('Unable to validate promo code right now.');
     }
   };
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!propertyId) {
-      alert('Please enter or select your approved Property ID.');
+    setCheckoutError(null);
+    if (!token) {
+      setCheckoutError(
+        'Please sign in with your landlord account before submitting a promotion order.',
+      );
       return;
     }
-    if (!txReference) {
-      alert('Please provide your Bank or Mobile Wallet transaction reference.');
+    if (!propertyId.trim()) {
+      setCheckoutError('Please enter your approved Property ID.');
+      return;
+    }
+    if (!txReference.trim()) {
+      setCheckoutError('Please provide your Bank or Mobile Wallet transaction reference.');
       return;
     }
 
     setLoading(true);
-    // Simulate transaction submission to monetization controller
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const durationDays =
+        packageType === 'FEATURED_LISTING' ? 7 : packageType === 'TOP_SEARCH_PLACEMENT' ? 14 : 30;
+      const res = await fetch('/api/v1/monetization/feature-listing', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          propertyId: propertyId.trim(),
+          durationDays,
+          voucherCode: appliedPromo?.code,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setCheckoutError(
+          json?.error?.message ||
+            json?.message ||
+            'Unable to submit promotion request. Ensure the property is approved and belongs to your account.',
+        );
+        return;
+      }
       setSubmitted(true);
-    }, 800);
+    } catch {
+      setCheckoutError('Network error while submitting promotion request.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -105,8 +156,8 @@ export default function PromotionCheckoutPage() {
 
         {submitted ? (
           <div className="bg-white rounded-2xl p-8 border border-emerald-200 shadow-md text-center">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-md flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-              ✓
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-md flex items-center justify-center mx-auto mb-4">
+              <CheckIcon className="w-8 h-8" />
             </div>
             <h2 className="text-2xl font-bold text-navy-950">Boost Request Submitted!</h2>
             <p className="text-navy-600 text-sm mt-2 max-w-lg mx-auto">
@@ -305,7 +356,7 @@ export default function PromotionCheckoutPage() {
                       type="text"
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value)}
-                      placeholder="e.g. PESHAWAR2026"
+                      placeholder="Enter promo code"
                       className="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:ring-2 focus:ring-peshawar-500"
                     />
                     <button
@@ -316,11 +367,14 @@ export default function PromotionCheckoutPage() {
                     </button>
                   </div>
                   {promoError && (
-                    <p className="text-[11px] text-red-600 mt-1.5 font-medium">{promoError}</p>
+                    <p role="alert" className="text-[11px] text-red-600 mt-1.5 font-medium">
+                      {promoError}
+                    </p>
                   )}
                   {appliedPromo && (
-                    <p className="text-[11px] text-emerald-600 mt-1.5 font-bold">
-                      ✓ Promo code {appliedPromo.code} applied successfully!
+                    <p className="text-[11px] text-emerald-600 mt-1.5 font-bold flex items-center gap-1">
+                      <CheckIcon className="w-3.5 h-3.5" />
+                      <span>Promo code {appliedPromo.code} applied.</span>
                     </p>
                   )}
                 </form>
@@ -338,13 +392,22 @@ export default function PromotionCheckoutPage() {
                   </p>
                 </div>
 
+                {checkoutError && (
+                  <div
+                    role="alert"
+                    className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-medium"
+                  >
+                    {checkoutError}
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleCheckout}
                   disabled={loading}
                   className="w-full py-3 bg-peshawar-600 hover:bg-peshawar-700 text-white font-bold rounded-xl shadow-md transition text-sm disabled:opacity-50"
                 >
-                  {loading ? 'Verifying...' : 'Submit Boost Order'}
+                  {loading ? 'Submitting...' : 'Submit Boost Order'}
                 </button>
 
                 <p className="text-[11px] text-slate-400 text-center mt-3">

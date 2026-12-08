@@ -21,7 +21,7 @@ class RecentlyViewedWidget extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            '🕒 Recently Viewed',
+            'Recently Viewed',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
         ),

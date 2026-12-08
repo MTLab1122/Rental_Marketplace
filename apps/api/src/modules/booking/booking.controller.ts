@@ -17,7 +17,10 @@ import {
   CancelBookingRequestDto,
 } from './dto/booking-request.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { UserRole } from '@rental-peshawar/shared-types';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard)
@@ -70,6 +73,8 @@ export class BookingController {
   }
 
   @Post('cron/expire')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   async expireOverdue() {
     const result = await this.bookingService.expireOverdueBookings();
     return { success: true, data: result };

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import {
   getAdminVerifications,
   getAdminVerification,
@@ -109,7 +110,7 @@ export default function VerificationQueuePage() {
           onClick={() => fetchVerifications(selectedStatus)}
           className="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold transition"
         >
-          🔄 Refresh
+          Refresh
         </button>
       </div>
 
@@ -173,7 +174,7 @@ export default function VerificationQueuePage() {
                     </td>
 
                     <td className="py-3.5 px-4 font-mono text-slate-300">
-                      {v.cnicNumberMasked || '17301-*******-1'}
+                      {v.cnicNumberMasked || 'Not provided'}
                     </td>
 
                     <td className="py-3.5 px-4 text-slate-300">
@@ -242,163 +243,169 @@ export default function VerificationQueuePage() {
       </div>
 
       {/* Inspect Evidence Modal */}
-      {inspectingVer && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div>
-                <h3 className="text-lg font-bold text-slate-100">
-                  {inspectingVer.user?.fullName ||
-                    inspectingVer.fullName ||
-                    'Landlord Verification'}
-                </h3>
-                <p className="text-xs text-slate-400 font-mono">
-                  CNIC: {inspectingVer.cnicNumberMasked || '17301-*******-1'}
-                </p>
-              </div>
-              <button
-                onClick={() => setInspectingVer(null)}
-                className="text-slate-400 hover:text-slate-100 text-xl font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Document Evidence Images */}
-            <div className="space-y-4">
-              <div className="text-xs font-semibold text-slate-400 uppercase">
-                Document Evidence
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <AdminModalPresence open={!!inspectingVer}>
+        {inspectingVer && (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                 <div>
-                  <div className="text-[11px] font-semibold text-slate-400 mb-1">CNIC Front</div>
-                  <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
-                    {inspectingVer.cnicFrontUrl ? (
-                      <img
-                        src={inspectingVer.cnicFrontUrl}
-                        alt="CNIC Front"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs text-slate-500">Not provided</span>
-                    )}
+                  <h3 className="text-lg font-bold text-slate-100">
+                    {inspectingVer.user?.fullName ||
+                      inspectingVer.fullName ||
+                      'Landlord Verification'}
+                  </h3>
+                  <p className="text-xs text-slate-400 font-mono">
+                    CNIC: {inspectingVer.cnicNumberMasked || 'Not provided'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close evidence panel"
+                  onClick={() => setInspectingVer(null)}
+                  className="text-slate-400 hover:text-slate-100 text-xs font-bold px-2 py-1 rounded border border-slate-700"
+                >
+                  Close
+                </button>
+              </div>
+
+              {/* Document Evidence Images */}
+              <div className="space-y-4">
+                <div className="text-xs font-semibold text-slate-400 uppercase">
+                  Document Evidence
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-400 mb-1">CNIC Front</div>
+                    <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
+                      {inspectingVer.cnicFrontUrl ? (
+                        <img
+                          src={inspectingVer.cnicFrontUrl}
+                          alt="CNIC Front"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-500">Not provided</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-400 mb-1">CNIC Back</div>
+                    <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
+                      {inspectingVer.cnicBackUrl ? (
+                        <img
+                          src={inspectingVer.cnicBackUrl}
+                          alt="CNIC Back"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-500">Not provided</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-400 mb-1">
+                      Selfie / Liveness
+                    </div>
+                    <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
+                      {inspectingVer.selfieUrl ? (
+                        <img
+                          src={inspectingVer.selfieUrl}
+                          alt="Selfie"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-500">Not provided</span>
+                      )}
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <div className="text-[11px] font-semibold text-slate-400 mb-1">CNIC Back</div>
-                  <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
-                    {inspectingVer.cnicBackUrl ? (
-                      <img
-                        src={inspectingVer.cnicBackUrl}
-                        alt="CNIC Back"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs text-slate-500">Not provided</span>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-semibold text-slate-400 mb-1">
-                    Selfie / Liveness
-                  </div>
-                  <div className="h-36 rounded-lg bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center">
-                    {inspectingVer.selfieUrl ? (
-                      <img
-                        src={inspectingVer.selfieUrl}
-                        alt="Selfie"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs text-slate-500">Not provided</span>
-                    )}
-                  </div>
-                </div>
               </div>
-            </div>
 
-            {/* Notes */}
-            {inspectingVer.reviewNotes && (
-              <div className="p-3 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-300">
-                <span className="font-bold text-slate-400">Review Notes:</span>{' '}
-                {inspectingVer.reviewNotes}
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex justify-end space-x-3 border-t border-slate-800 pt-4">
-              <button
-                onClick={() => setInspectingVer(null)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
-              >
-                Close
-              </button>
-              {inspectingVer.status === 'PENDING' && (
-                <>
-                  <button
-                    onClick={() => {
-                      setTargetVerId(inspectingVer.id);
-                      setIsRejectOpen(true);
-                    }}
-                    className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white"
-                  >
-                    Reject
-                  </button>
-                  <button
-                    onClick={() => handleApprove(inspectingVer.id)}
-                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white"
-                  >
-                    Approve Verification
-                  </button>
-                </>
+              {/* Notes */}
+              {inspectingVer.reviewNotes && (
+                <div className="p-3 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-300">
+                  <span className="font-bold text-slate-400">Review Notes:</span>{' '}
+                  {inspectingVer.reviewNotes}
+                </div>
               )}
+
+              {/* Actions */}
+              <div className="flex justify-end space-x-3 border-t border-slate-800 pt-4">
+                <button
+                  onClick={() => setInspectingVer(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+                >
+                  Close
+                </button>
+                {inspectingVer.status === 'PENDING' && (
+                  <>
+                    <button
+                      onClick={() => {
+                        setTargetVerId(inspectingVer.id);
+                        setIsRejectOpen(true);
+                      }}
+                      className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => handleApprove(inspectingVer.id)}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white"
+                    >
+                      Approve Verification
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
 
       {/* Reject Modal */}
-      {isRejectOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-slate-100">Reject Landlord Verification</h3>
-            <p className="text-xs text-slate-400">
-              Provide specific feedback to the landlord (e.g. blurry CNIC photo, cropped edges, or
-              face mismatch).
-            </p>
+      <AdminModalPresence open={isRejectOpen}>
+        {isRejectOpen && (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="text-lg font-bold text-slate-100">Reject Landlord Verification</h3>
+              <p className="text-xs text-slate-400">
+                Provide specific feedback to the landlord (e.g. blurry CNIC photo, cropped edges, or
+                face mismatch).
+              </p>
 
-            <textarea
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="e.g. The photo of your CNIC front is blurry and text is unreadable. Please re-submit with clear lighting."
-              rows={4}
-              className="w-full rounded-lg bg-slate-800 border border-slate-700 p-3 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
-            />
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="e.g. The photo of your CNIC front is blurry and text is unreadable. Please re-submit with clear lighting."
+                rows={4}
+                className="w-full rounded-lg bg-slate-800 border border-slate-700 p-3 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+              />
 
-            <div className="flex justify-end space-x-3 pt-2">
-              <button
-                onClick={() => {
-                  setIsRejectOpen(false);
-                  setTargetVerId(null);
-                  setRejectReason('');
-                }}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={actionLoading || !rejectReason.trim()}
-                onClick={handleConfirmReject}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {actionLoading ? 'Rejecting...' : 'Confirm Reject'}
-              </button>
+              <div className="flex justify-end space-x-3 pt-2">
+                <button
+                  onClick={() => {
+                    setIsRejectOpen(false);
+                    setTargetVerId(null);
+                    setRejectReason('');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={actionLoading || !rejectReason.trim()}
+                  onClick={handleConfirmReject}
+                  className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  {actionLoading ? 'Rejecting...' : 'Confirm Reject'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

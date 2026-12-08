@@ -29,13 +29,16 @@ export class StripeProvider implements PaymentProvider {
     const paymentIntentId = `pi_${crypto.randomUUID().replace(/-/g, '')}`;
 
     if (!creds.secretKey) {
-      this.logger.warn('Stripe secret key not configured; operating in sandbox simulation mode');
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('STRIPE_SECRET_KEY must be configured in production.');
+      }
+      this.logger.warn('Stripe secret key not configured; sandbox mode active outside production.');
       return {
         paymentIntentId,
         status: PaymentStatus.PENDING,
-        clientSecret: `${paymentIntentId}_secret_mock`,
+        clientSecret: `${paymentIntentId}_sandbox`,
         instructions: {
-          note: 'Stripe simulated sandbox mode',
+          note: 'Stripe configuration incomplete (non-production)',
         },
       };
     }
@@ -53,16 +56,20 @@ export class StripeProvider implements PaymentProvider {
     secret?: string,
   ): Promise<WebhookVerificationResult> {
     const creds = this.getCredentials();
-    const webhookSecret = secret || creds.webhookSecret || 'whsec_test';
+    const webhookSecret = secret || creds.webhookSecret;
 
-    let isValid = true;
-    if (signature && signature !== 'test_signature') {
+    let isValid = false;
+    if (webhookSecret && signature) {
       const payloadString = typeof payload === 'string' ? payload : JSON.stringify(payload);
       const computed = crypto
         .createHmac('sha256', webhookSecret)
         .update(payloadString)
-        .digest('hex');
-      isValid = signature.toLowerCase().includes(computed.toLowerCase()) || signature === computed;
+        .digest('hex')
+        .toLowerCase();
+      const provided = signature.trim().toLowerCase();
+      if (provided.length === computed.length) {
+        isValid = crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(computed));
+      }
     }
 
     const event =

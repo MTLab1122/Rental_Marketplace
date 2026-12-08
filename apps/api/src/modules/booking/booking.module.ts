@@ -7,27 +7,20 @@ import { BookingService } from './booking.service';
 import { LedgerService } from './ledger.service';
 import { AgreementService } from './agreement.service';
 import { DisputeService } from './dispute.service';
-import { PrismaService } from '../../database/prisma.service';
+import { DatabaseModule } from '../../database/database.module';
 import { AuditService } from '../../common/audit/audit.service';
 import { NotificationModule } from '../notification/notification.module';
 import { PaymentModule } from '../payment/payment.module';
 
 @Module({
-  imports: [NotificationModule, forwardRef(() => PaymentModule)],
+  imports: [DatabaseModule, NotificationModule, forwardRef(() => PaymentModule)],
   controllers: [
     BookingController,
     AgreementController,
     DisputeController,
     AdminTransactionController,
   ],
-  providers: [
-    BookingService,
-    LedgerService,
-    AgreementService,
-    DisputeService,
-    PrismaService,
-    AuditService,
-  ],
+  providers: [BookingService, LedgerService, AgreementService, DisputeService, AuditService],
   exports: [BookingService, LedgerService, AgreementService, DisputeService],
 })
 export class BookingModule {}

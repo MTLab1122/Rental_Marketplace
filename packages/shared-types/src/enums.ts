@@ -11,20 +11,89 @@ export enum UserRole {
 }
 
 /**
- * Tenant Classification
+ * Primary Entry Intent
+ */
+export enum PrimaryIntent {
+  LANDLORD = 'LANDLORD',
+  RENTER = 'RENTER',
+}
+
+/**
+ * Tenant Classification / Renter Stay Type
  */
 export enum TenantType {
   STUDENT = 'STUDENT',
   FAMILY = 'FAMILY',
+  JOB_HOLDER = 'JOB_HOLDER',
+  SHORT_STAY = 'SHORT_STAY',
 }
 
 /**
  * Non-negotiable Property Eligibility
- * Every property has strictly ONE eligibility rule.
  */
 export enum PropertyEligibility {
   STUDENTS_ONLY = 'STUDENTS_ONLY',
   FAMILIES_ONLY = 'FAMILIES_ONLY',
+  JOB_HOLDERS_ONLY = 'JOB_HOLDERS_ONLY',
+  SHORT_STAY_ONLY = 'SHORT_STAY_ONLY',
+}
+
+/**
+ * Gender-specific Accommodation Preference for Job Holders / Shared Stays
+ */
+export enum GenderAccommodationPreference {
+  MALE_ONLY = 'MALE_ONLY',
+  FEMALE_ONLY = 'FEMALE_ONLY',
+  MIXED = 'MIXED',
+  PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY',
+}
+
+/**
+ * Property-level Gender Policy
+ */
+export enum PropertyGenderPolicy {
+  MALE_ONLY = 'MALE_ONLY',
+  FEMALE_ONLY = 'FEMALE_ONLY',
+  MIXED = 'MIXED',
+  FAMILY_ONLY = 'FAMILY_ONLY',
+}
+
+/**
+ * Valid Short-Stay Purposes in Peshawar
+ */
+export enum ShortStayReason {
+  HOSPITAL_MEDICAL_CARE = 'HOSPITAL_MEDICAL_CARE',
+  MEDICAL_APPOINTMENT = 'MEDICAL_APPOINTMENT',
+  ACADEMIC_EVENT = 'ACADEMIC_EVENT',
+  EXAM_OR_TEST = 'EXAM_OR_TEST',
+  WEDDING_FAMILY_EVENT = 'WEDDING_FAMILY_EVENT',
+  BUSINESS_OFFICIAL_VISIT = 'BUSINESS_OFFICIAL_VISIT',
+  JOB_INTERVIEW = 'JOB_INTERVIEW',
+  CONFERENCE_TRAINING = 'CONFERENCE_TRAINING',
+  TOURISM_FAMILY_VISIT = 'TOURISM_FAMILY_VISIT',
+  OTHER_VALID_REASON = 'OTHER_VALID_REASON',
+}
+
+/**
+ * Supported Short-Stay Duration Presets
+ */
+export enum StayDurationPreset {
+  ONE_DAY = 'ONE_DAY',
+  TWO_DAYS = 'TWO_DAYS',
+  THREE_DAYS = 'THREE_DAYS',
+  ONE_WEEK = 'ONE_WEEK',
+  TWO_WEEKS = 'TWO_WEEKS',
+  ONE_MONTH = 'ONE_MONTH',
+  CUSTOM = 'CUSTOM',
+}
+
+/**
+ * Privacy Consent Scopes
+ */
+export enum ConsentScope {
+  PERSONALIZATION_PREFERENCES = 'PERSONALIZATION_PREFERENCES',
+  SEARCH_ALERTS = 'SEARCH_ALERTS',
+  ANALYTICS = 'ANALYTICS',
 }
 
 /**
@@ -55,6 +124,25 @@ export const FAMILY_PROPERTY_TYPES = [
   PropertyType.HOUSE,
   PropertyType.PORTION,
   PropertyType.APARTMENT,
+  PropertyType.RESIDENTIAL_UNIT,
+] as const;
+
+export const JOB_HOLDER_PROPERTY_TYPES = [
+  PropertyType.SINGLE_ROOM,
+  PropertyType.SHARED_ROOM,
+  PropertyType.HOSTEL,
+  PropertyType.PORTION,
+  PropertyType.APARTMENT,
+  PropertyType.RESIDENTIAL_UNIT,
+] as const;
+
+export const SHORT_STAY_PROPERTY_TYPES = [
+  PropertyType.SINGLE_ROOM,
+  PropertyType.SHARED_ROOM,
+  PropertyType.HOSTEL,
+  PropertyType.PORTION,
+  PropertyType.APARTMENT,
+  PropertyType.HOUSE,
   PropertyType.RESIDENTIAL_UNIT,
 ] as const;
 

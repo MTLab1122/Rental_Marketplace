@@ -13,35 +13,82 @@ on:
 
 permissions:
   contents: read
-  id-token: write # Required for AWS/GCP OIDC federation without permanent keys
+  id-token: write
 
 jobs:
-  deploy-production:
-    name: Deploy to Production (Manual Approval Gated)
+  pre-release-gates:
+    name: Build, Security, and Launch Audits
     runs-on: ubuntu-latest
-    environment:
-      name: production # Requires designated human approval in GitHub Settings
-      url: https://rentalpeshawar.pk
-
     steps:
       - name: Checkout Release Code
         uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
         with:
           ref: ${{ github.event.inputs.target_version || github.ref }}
 
-      - name: Configure Cloud Authentication via OIDC (Zero Permanent Keys)
-        run: |
-          echo "Authenticating via OpenID Connect (OIDC) token exchange..."
-          echo "Session assumed with temporary STS credentials (1-hour maximum TTL)."
+      - name: Setup Node & pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df2991f7f22274898da00c36dd0 # v4
+        with:
+          version: 10
 
-      - name: Run Pre-Deployment Database Migrations
-        run: |
-          echo "Executing Prisma migrations using scoped migration_user..."
+      - name: Setup Node.js 22
+        uses: actions/setup-node@39370e3970a6c050c40b0017dd4554850ae55110 # v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
 
-      - name: Perform Zero-Downtime Rolling Service Rollout
-        run: |
-          echo "Triggering rolling deployment for API, Web, and Admin service containers..."
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Execute Post-Deployment Health Check
+      - name: Typecheck, Build, and Run Audits
         run: |
-          echo "Validating health probes at https://api.rentalpeshawar.pk/health..."
+          pnpm typecheck
+          pnpm --filter @rental-peshawar/api exec prisma validate
+          pnpm build
+          pnpm test:api
+          pnpm audit:dummy-data
+          pnpm audit:claims
+          pnpm audit:security
+          pnpm audit:deployment
+
+  deploy-production:
+    name: Deploy to Production (Approval & Secret Gated)
+    needs: pre-release-gates
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://rentpeshawar.pk
+    steps:
+      - name: Checkout Release Code
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+        with:
+          ref: ${{ github.event.inputs.target_version || github.ref }}
+
+      - name: Verify Required Production Secrets Configured
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "Missing DATABASE_URL secret"; exit 1; }
+          test -n "$DEPLOY_WEBHOOK_URL" || { echo "Missing DEPLOY_WEBHOOK_URL secret"; exit 1; }
+
+      - name: Run Database Migrations (Production)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter @rental-peshawar/api exec prisma migrate deploy
+
+      - name: Trigger Container Rollout Webhook
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          curl --fail --show-error -X POST "$DEPLOY_WEBHOOK_URL" \
+            -H "Authorization: Bearer $DEPLOY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"ref\":\"${{ github.event.inputs.target_version || github.ref }}\"}"
+
+      - name: Run Post-Deployment Verification Probes
+        env:
+          API_URL: ${{ vars.PROD_API_URL || 'https://api.rentpeshawar.pk' }}
+          WEB_URL: ${{ vars.PROD_WEB_URL || 'https://rentpeshawar.pk' }}
+          ADMIN_URL: ${{ vars.PROD_ADMIN_URL || 'https://admin.rentpeshawar.pk' }}
+        run: node scripts/deployment/production-cutover-verify.js

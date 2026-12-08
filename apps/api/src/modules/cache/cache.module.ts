@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { CacheManagerService } from './cache-manager.service';
-import { RedisService } from '../../database/redis.service';
+import { DatabaseModule } from '../../database/database.module';
 
 @Module({
-  providers: [CacheManagerService, RedisService],
+  imports: [DatabaseModule],
+  providers: [CacheManagerService],
   exports: [CacheManagerService],
 })
 export class CacheModule {}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import MotionDialog from './MotionDialog';
 
 interface ImageGalleryProps {
   images: Array<{ id: string; url: string; thumbnailUrl?: string | null; caption?: string | null }>;
@@ -11,8 +12,7 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isZoomed, setIsZoomed] = useState(false);
 
-  const fallback =
-    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80';
+  const fallback = '/placeholder-property.svg';
   const displayImages =
     images.length > 0 ? images : [{ id: 'fallback', url: fallback, caption: 'Property Photo' }];
   const currentImage = displayImages[selectedIndex] || displayImages[0];
@@ -29,12 +29,20 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
     <div className="space-y-3">
       {/* Main Feature Display */}
       <div className="relative aspect-[16/10] bg-navy-950 rounded-m3-lg overflow-hidden group">
-        <img
-          src={currentImage?.url}
-          alt={currentImage?.caption || `${title} photo ${selectedIndex + 1}`}
-          className="w-full h-full object-cover cursor-pointer"
+        <button
+          type="button"
+          aria-label={`Enlarge photo ${selectedIndex + 1} of ${displayImages.length}`}
           onClick={() => setIsZoomed(true)}
-        />
+          className="absolute inset-0 h-full w-full cursor-zoom-in p-0 text-left"
+        >
+          <img
+            key={currentImage?.id || selectedIndex}
+            src={currentImage?.url}
+            alt={currentImage?.caption || `${title} photo ${selectedIndex + 1}`}
+            className="motion-image-reveal h-full w-full object-cover"
+            loading="lazy"
+          />
+        </button>
 
         {/* Counter Badge */}
         <div className="absolute bottom-3 right-3 bg-navy-900/80 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-1 rounded-m3-sm border border-navy-700">
@@ -72,6 +80,7 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
               key={img.id || idx}
               type="button"
               onClick={() => setSelectedIndex(idx)}
+              aria-pressed={selectedIndex === idx}
               className={`relative w-20 h-14 flex-shrink-0 rounded-m3-sm overflow-hidden border-2 transition ${
                 selectedIndex === idx
                   ? 'border-peshawar-600 scale-95 shadow-sm'
@@ -89,27 +98,27 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
       )}
 
       {/* Zoom Modal */}
-      {isZoomed && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+      <MotionDialog
+        open={isZoomed}
+        onClose={() => setIsZoomed(false)}
+        label={`Photo gallery for ${title}`}
+        backdropClassName="bg-black/90"
+        panelClassName="relative flex items-center justify-center bg-transparent p-0 shadow-none"
+      >
+        <button
+          type="button"
           onClick={() => setIsZoomed(false)}
+          aria-label="Close enlarged photo"
+          className="absolute top-4 right-4 text-white font-bold text-sm px-3 py-1.5 rounded-md bg-black/50 hover:bg-black/70"
         >
-          <button
-            type="button"
-            onClick={() => setIsZoomed(false)}
-            className="absolute top-4 right-4 text-white font-bold text-2xl p-2"
-          >
-            ✕
-          </button>
-          <img
-            src={currentImage?.url}
-            alt="Zoomed view"
-            className="max-w-full max-h-[90vh] object-contain rounded-m3-md"
-          />
-        </div>
-      )}
+          Close
+        </button>
+        <img
+          src={currentImage?.url}
+          alt="Zoomed view"
+          className="max-w-full max-h-[90vh] object-contain rounded-m3-md"
+        />
+      </MotionDialog>
     </div>
   );
 }

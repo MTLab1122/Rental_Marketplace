@@ -75,7 +75,7 @@ export default function AdminCachePage() {
 
   const handleFlushAll = async () => {
     const confirmed = window.confirm(
-      '⚠️ WARNING: Are you sure you want to flush ALL Redis & memory caches? This will cause a brief cache cold start on discovery APIs.',
+      'WARNING: Are you sure you want to flush ALL Redis & memory caches? This will cause a brief cache cold start on discovery APIs.',
     );
     if (!confirmed) return;
 
@@ -99,7 +99,7 @@ export default function AdminCachePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>💾</span> Cache & Performance Optimization
+              Cache & Performance Optimization
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Redis multi-tier caching, automated TTL enforcement, surgical key eviction, and memory
@@ -112,7 +112,6 @@ export default function AdminCachePage() {
             disabled={loading}
             className="px-4 py-2 rounded-lg bg-red-800 hover:bg-red-700 text-white text-xs font-semibold tracking-wide transition flex items-center gap-2 disabled:opacity-50"
           >
-            <span>🔥</span>
             <span>Emergency Flush All</span>
           </button>
         </div>
@@ -120,20 +119,20 @@ export default function AdminCachePage() {
         {/* Feedback Alerts */}
         {successMessage && (
           <div className="p-4 rounded-lg bg-emerald-950/60 border border-emerald-800 text-emerald-400 text-sm flex items-center justify-between">
-            <span>✅ {successMessage}</span>
+            <span>{successMessage}</span>
             <button
               onClick={() => setSuccessMessage(null)}
               className="text-emerald-500 hover:text-white"
             >
-              ✕
+              Close
             </button>
           </div>
         )}
         {errorMessage && (
           <div className="p-4 rounded-lg bg-red-950/60 border border-red-800 text-red-400 text-sm flex items-center justify-between">
-            <span>⚠️ {errorMessage}</span>
+            <span>{errorMessage}</span>
             <button onClick={() => setErrorMessage(null)} className="text-red-500 hover:text-white">
-              ✕
+              Close
             </button>
           </div>
         )}
@@ -145,7 +144,7 @@ export default function AdminCachePage() {
               Tier 1 Cache (Redis)
             </div>
             <div className="text-lg font-bold text-emerald-400 mt-2 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="w-2.5 h-2.5  rounded-sm bg-emerald-500 animate-pulse"></span>
               <span>Connected / Healthy</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">Distributed memory layer on port 6379</div>
@@ -155,7 +154,7 @@ export default function AdminCachePage() {
               Tier 2 Degradation Fallback
             </div>
             <div className="text-lg font-bold text-sky-400 mt-2 flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+              <span className="w-2.5 h-2.5  rounded-sm bg-sky-500"></span>
               <span>In-Memory LRU Standby</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">Zero downtime if Redis node fails</div>
@@ -165,7 +164,7 @@ export default function AdminCachePage() {
               Automatic Eviction
             </div>
             <div className="text-lg font-bold text-indigo-400 mt-2 flex items-center gap-2">
-              <span>⚡ Reactive Hooks</span>
+              <span>Reactive Hooks</span>
             </div>
             <div className="text-xs text-slate-500 mt-1">
               Property & locality edits auto-invalidate

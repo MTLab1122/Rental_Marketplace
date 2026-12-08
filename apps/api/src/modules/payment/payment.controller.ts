@@ -49,13 +49,14 @@ export class PaymentController {
   }
 
   @Post(':id/verify-manual')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.LANDLORD, UserRole.ADMIN, UserRole.SUPER_ADMIN)
   async verifyManualPayment(
     @Param('id') id: string,
-    @CurrentUser('sub') verifierId: string,
+    @CurrentUser() user: { sub: string; roles?: string[] },
     @Body() dto: VerifyManualPaymentRequestDto,
   ) {
-    const payment = await this.paymentService.verifyManualPayment(verifierId, id, dto);
+    const payment = await this.paymentService.verifyManualPayment(user.sub, id, dto, user.roles);
     return { success: true, data: payment };
   }
 
@@ -85,15 +86,26 @@ export class PaymentController {
   }
 
   @Get('receipts/:receiptNumber')
-  async getReceipt(@Param('receiptNumber') receiptNumber: string) {
-    const receipt = await this.paymentService.getReceiptByNumber(receiptNumber);
+  @UseGuards(JwtAuthGuard)
+  async getReceipt(
+    @Param('receiptNumber') receiptNumber: string,
+    @CurrentUser() user: { sub: string; roles?: string[] },
+  ) {
+    const receipt = await this.paymentService.getReceiptByNumber(
+      receiptNumber,
+      user.sub,
+      user.roles,
+    );
     return { success: true, data: receipt };
   }
 
   @Get(':id/receipt')
   @UseGuards(JwtAuthGuard)
-  async getReceiptByPaymentId(@Param('id') id: string) {
-    const receipt = await this.paymentService.getReceiptByPaymentId(id);
+  async getReceiptByPaymentId(
+    @Param('id') id: string,
+    @CurrentUser() user: { sub: string; roles?: string[] },
+  ) {
+    const receipt = await this.paymentService.getReceiptByPaymentId(id, user.sub, user.roles);
     return { success: true, data: receipt };
   }
 }

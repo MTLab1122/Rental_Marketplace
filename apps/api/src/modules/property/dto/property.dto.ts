@@ -311,6 +311,14 @@ export class SearchPropertyQueryDto {
   @Type(() => Number)
   minBathrooms?: number;
 
+  @IsString()
+  @IsOptional()
+  search?: string;
+
+  @IsString()
+  @IsOptional()
+  furnishing?: string;
+
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
@@ -350,6 +358,60 @@ export class SearchPropertyQueryDto {
   @IsString()
   @IsOptional()
   sort?: 'newest' | 'lowest_rent' | 'highest_rent' | 'nearest';
+
+  @IsString()
+  @IsOptional()
+  sortBy?: 'NEWEST' | 'PRICE_ASC' | 'PRICE_DESC' | 'POPULARITY';
+
+  @IsString()
+  @IsOptional()
+  genderPreference?: 'MALE_ONLY' | 'FEMALE_ONLY' | 'MIXED' | 'PREFER_NOT_TO_SAY';
+
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  supportsShortStay?: boolean;
+
+  @IsString()
+  @IsOptional()
+  stayReason?: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(1)
+  @Max(90)
+  @Type(() => Number)
+  stayNights?: number;
+
+  @IsString()
+  @IsOptional()
+  stayStartDate?: string;
+
+  @IsString()
+  @IsOptional()
+  stayEndDate?: string;
+
+  @IsNumber()
+  @IsOptional()
+  @Min(1)
+  @Max(30)
+  @Type(() => Number)
+  guestCount?: number;
+
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  requiresAccessibility?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  requiresParking?: boolean;
+
+  @IsString()
+  @IsOptional()
+  petPolicy?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => value === 'true' || value === true)
+  verifiedLandlordsOnly?: boolean;
 
   @IsString()
   @IsOptional()

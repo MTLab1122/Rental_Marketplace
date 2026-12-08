@@ -684,7 +684,7 @@ export default function CreatePropertyWizardPage() {
                   <input
                     type="url"
                     id="newImgUrl"
-                    placeholder="Enter image URL (e.g. https://images.unsplash.com/...)"
+                    placeholder="Enter image URL (e.g. https://cdn.rentpeshawar.pk/property-photo.jpg)"
                     className="flex-1 rounded-lg border border-slate-300 p-2.5 text-sm"
                   />
                   <button

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../lib/auth-context';
+import { useOnboarding } from '../../lib/onboarding/personalization-context';
 import {
   getProperties,
   getLocalities,
@@ -24,6 +25,7 @@ import { PropertySummaryDto, LocalityDto, TenantType } from '@rental-peshawar/sh
 function PropertiesContent() {
   const searchParams = useSearchParams();
   const { tenantType, token } = useAuth();
+  const { draft } = useOnboarding();
 
   const [localities, setLocalities] = useState<LocalityDto[]>([]);
   const [properties, setProperties] = useState<PropertySummaryDto[]>([]);
@@ -37,18 +39,39 @@ function PropertiesContent() {
   const [isAiMode, setIsAiMode] = useState(false);
   const [semanticExplanations, setSemanticExplanations] = useState<Record<string, string>>({});
 
-  // Initialize filters from URL parameters or defaults
+  const initialCategory =
+    (searchParams.get('category') as TenantType) ||
+    (searchParams.get('tenantType') as TenantType) ||
+    draft.renterCategory ||
+    tenantType;
+
+  // Initialize filters from URL parameters or active onboarding profile
   const [filters, setFilters] = useState<PropertyFilterParams>({
-    tenantType: (searchParams.get('tenantType') as TenantType) || tenantType,
-    localityId: searchParams.get('localityId') || undefined,
+    tenantType: initialCategory,
+    localityId: searchParams.get('localityId') || draft.preferredLocalities?.[0] || undefined,
     search: searchParams.get('search') || undefined,
     minRent: searchParams.get('minRent') ? Number(searchParams.get('minRent')) : undefined,
-    maxRent: searchParams.get('maxRent') ? Number(searchParams.get('maxRent')) : undefined,
+    maxRent: searchParams.get('maxRent')
+      ? Number(searchParams.get('maxRent'))
+      : draft.maxMonthlyRentPkr || undefined,
     minBedrooms: searchParams.get('minBedrooms')
       ? Number(searchParams.get('minBedrooms'))
-      : undefined,
-    propertyType: (searchParams.get('propertyType') as any) || undefined,
-    furnishing: searchParams.get('furnishing') || undefined,
+      : draft.minBedrooms || undefined,
+    propertyType:
+      (searchParams.get('propertyType') as any) ||
+      (draft.preferredPropertyType as any) ||
+      undefined,
+    furnishing: searchParams.get('furnishing') || draft.furnishingPreference || undefined,
+    genderPreference: draft.genderPreference || undefined,
+    supportsShortStay: initialCategory === TenantType.SHORT_STAY ? true : undefined,
+    stayReason: draft.shortStayReason || undefined,
+    stayNights: draft.stayNights || undefined,
+    stayStartDate: draft.stayStartDate || undefined,
+    stayEndDate: draft.stayEndDate || undefined,
+    guestCount: draft.occupantsCount || undefined,
+    requiresAccessibility: draft.requiresAccessibility || undefined,
+    requiresParking: draft.requiresParking || undefined,
+    petPolicy: draft.petPolicyPreference || undefined,
     sortBy: (searchParams.get('sortBy') as any) || 'NEWEST',
   });
 
@@ -57,12 +80,43 @@ function PropertiesContent() {
     getLocalities().then((data) => setLocalities(data || []));
   }, []);
 
-  // Sync tenantType if changed globally in Navbar
+  // Sync onboarding session preferences and Navbar tenant category when hydrated
   useEffect(() => {
-    if (tenantType) {
+    const paramCategory =
+      (searchParams.get('category') as TenantType) ||
+      (searchParams.get('tenantType') as TenantType);
+    if (!paramCategory && draft.renterCategory) {
+      setFilters((prev) => ({
+        ...prev,
+        tenantType: draft.renterCategory || prev.tenantType,
+        localityId: prev.localityId || draft.preferredLocalities?.[0],
+        maxRent: prev.maxRent ?? draft.maxMonthlyRentPkr,
+        genderPreference: draft.genderPreference || prev.genderPreference,
+        supportsShortStay: draft.renterCategory === TenantType.SHORT_STAY ? true : undefined,
+        stayReason: draft.shortStayReason || prev.stayReason,
+        stayNights: draft.stayNights || prev.stayNights,
+        stayStartDate: draft.stayStartDate || prev.stayStartDate,
+        stayEndDate: draft.stayEndDate || prev.stayEndDate,
+        requiresAccessibility: draft.requiresAccessibility || prev.requiresAccessibility,
+        requiresParking: draft.requiresParking || prev.requiresParking,
+      }));
+    } else if (tenantType && !paramCategory) {
       setFilters((prev) => ({ ...prev, tenantType }));
     }
-  }, [tenantType]);
+  }, [
+    tenantType,
+    draft.renterCategory,
+    draft.preferredLocalities,
+    draft.maxMonthlyRentPkr,
+    draft.genderPreference,
+    draft.shortStayReason,
+    draft.stayNights,
+    draft.stayStartDate,
+    draft.stayEndDate,
+    draft.requiresAccessibility,
+    draft.requiresParking,
+    searchParams,
+  ]);
 
   // Fetch properties whenever filters change
   const fetchProperties = useCallback(async () => {
@@ -119,7 +173,14 @@ function PropertiesContent() {
     if (!aiQuery.trim()) return;
     setLoading(true);
     try {
-      const eligibility = isStudent ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
+      const eligibilityMap: Record<TenantType, string> = {
+        [TenantType.STUDENT]: 'STUDENTS_ONLY',
+        [TenantType.FAMILY]: 'FAMILIES_ONLY',
+        [TenantType.JOB_HOLDER]: 'JOB_HOLDERS_ONLY',
+        [TenantType.SHORT_STAY]: 'SHORT_STAY_ONLY',
+      };
+      const eligibility =
+        eligibilityMap[filters.tenantType || TenantType.STUDENT] || 'STUDENTS_ONLY';
       const res = await searchSemantic(aiQuery.trim(), {
         eligibility,
         localityId: filters.localityId,
@@ -127,7 +188,7 @@ function PropertiesContent() {
         maxPrice: filters.maxRent,
         bedrooms: filters.minBedrooms,
       });
-      const results = res?.data?.results || [];
+      const results = res?.results || res?.data?.results || [];
       const props = results.map((r: any) => r.property);
       const explanations: Record<string, string> = {};
       results.forEach((r: any) => {
@@ -167,8 +228,6 @@ function PropertiesContent() {
     }
   };
 
-  const isStudent = filters.tenantType === TenantType.STUDENT;
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header with Title and Category Indicator */}
@@ -182,16 +241,24 @@ function PropertiesContent() {
           </p>
         </div>
 
-        {/* Current Active Category Pill */}
+        {/* Current Active Category Indicator */}
         <div className="flex items-center gap-2">
           <span
             className={`px-3 py-1.5 rounded-m3-sm text-xs font-bold border uppercase tracking-wider ${
-              isStudent
+              filters.tenantType === TenantType.STUDENT
                 ? 'bg-student-bg text-student-text border-student-border'
-                : 'bg-family-bg text-family-text border-family-border'
+                : filters.tenantType === TenantType.FAMILY
+                  ? 'bg-family-bg text-family-text border-family-border'
+                  : 'bg-peshawar-50 text-peshawar-900 border-peshawar-300'
             }`}
           >
-            {isStudent ? 'Students Only Feed' : 'Families Only Feed'}
+            {filters.tenantType === TenantType.STUDENT
+              ? 'Students Only Feed'
+              : filters.tenantType === TenantType.FAMILY
+                ? 'Families Only Feed'
+                : filters.tenantType === TenantType.JOB_HOLDER
+                  ? 'Working Professionals Feed'
+                  : 'Short Stay Eligible Feed'}
           </span>
         </div>
       </div>
@@ -216,7 +283,12 @@ function PropertiesContent() {
         </div>
 
         <form onSubmit={handleAiSearch} className="flex gap-2">
+          <label htmlFor="ai-semantic-search-input" className="sr-only">
+            AI Semantic Property Search
+          </label>
           <input
+            id="ai-semantic-search-input"
+            name="aiQuery"
             type="text"
             placeholder="Search naturally: e.g., '2 bed furnished portion in Hayatabad with backup power and parking'"
             value={aiQuery}
@@ -273,7 +345,7 @@ function PropertiesContent() {
         <PropertyGridSkeleton count={6} />
       ) : properties.length > 0 ? (
         <div className="space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {properties.map((prop) => (
               <div key={prop.id} className="flex flex-col">
                 <PropertyCard
@@ -306,7 +378,15 @@ function PropertiesContent() {
       ) : (
         <EmptyState
           icon=""
-          title={`No ${isStudent ? 'Student' : 'Family'} Properties Found`}
+          title={`No ${
+            filters.tenantType === TenantType.STUDENT
+              ? 'Student'
+              : filters.tenantType === TenantType.FAMILY
+                ? 'Family'
+                : filters.tenantType === TenantType.JOB_HOLDER
+                  ? 'Working Professional'
+                  : 'Short Stay'
+          } Properties Found`}
           description="We couldn't find any listings matching your specific filter criteria in Peshawar. Try loosening price bounds or selecting all localities."
           actionText="Reset All Filters"
           actionHref="/properties"

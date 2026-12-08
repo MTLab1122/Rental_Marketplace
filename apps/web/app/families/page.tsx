@@ -27,9 +27,9 @@ export default function FamiliesPage() {
       tag: 'New & Affordable',
     },
     {
-      name: 'DHA Peshawar & Warsak Road',
+      name: 'Warsak Road & Nasir Bagh',
       highlights:
-        'Modern security infrastructure, serene environment, direct highway connectivity.',
+        'Independent houses, gated streets, and direct road connectivity to central Peshawar.',
       avgRent: 'PKR 45,000 - 90,000',
       href: '/properties?category=FAMILY&locality=Warsak%20Road',
       tag: 'Rapidly Growing',
@@ -66,10 +66,10 @@ export default function FamiliesPage() {
   return (
     <div className="bg-slate-50 min-h-screen">
       {/* Family Hero Header */}
-      <div className="bg-gradient-to-br from-family-bg via-rose-50 to-slate-50 py-16 px-4 sm:px-6 lg:px-8 border-b border-family-border">
+      <div className="bg-slate-100 py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-rose-100 text-rose-900 text-xs font-extrabold uppercase tracking-wider mb-4 border border-rose-200">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-peshawar-50 text-peshawar-800 text-xs font-extrabold uppercase tracking-wider mb-4 border border-peshawar-200">
               Peshawar Family Residential Portal
             </span>
             <h1 className="text-4xl sm:text-5xl font-extrabold text-navy-950 tracking-tight leading-tight">
@@ -117,7 +117,7 @@ export default function FamiliesPage() {
               className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:border-peshawar-400 transition group flex flex-col justify-between"
             >
               <div>
-                <span className="inline-block px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-800 text-[11px] font-bold uppercase mb-3">
+                <span className="inline-block px-2.5 py-0.5 rounded-md bg-peshawar-50 text-peshawar-800 text-[11px] font-bold uppercase mb-3">
                   {loc.tag}
                 </span>
                 <h3 className="font-bold text-navy-950 text-lg group-hover:text-peshawar-600 transition">
@@ -151,8 +151,7 @@ export default function FamiliesPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {familyGuarantees.map((item, i) => (
-              <div key={i} className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
-                <div className="text-3xl mb-4">{item.icon}</div>
+              <div key={i} className="bg-slate-50 p-6 rounded-lg border border-slate-200">
                 <h3 className="font-bold text-navy-950 text-base mb-2">{item.title}</h3>
                 <p className="text-xs text-navy-600 leading-relaxed">{item.description}</p>
               </div>

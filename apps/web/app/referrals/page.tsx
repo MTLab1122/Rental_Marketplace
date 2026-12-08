@@ -12,7 +12,7 @@ export default function ReferralsPage() {
   const referralLink =
     typeof window !== 'undefined'
       ? `${window.location.origin}/register?ref=${referralCode}`
-      : `https://rentalpeshawar.pk/register?ref=${referralCode}`;
+      : `https://rentpeshawar.pk/register?ref=${referralCode}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(referralLink);
@@ -21,7 +21,7 @@ export default function ReferralsPage() {
   };
 
   const shareText = encodeURIComponent(
-    `Looking for a verified flat, hostel, or family portion in Peshawar with 0% dealer commission? Sign up with my link and get PKR 500 rent credit: ${referralLink}`,
+    `Find moderated rooms, hostels, apartments, and family homes in Peshawar on rentpeshawar.pk: ${referralLink}`,
   );
 
   return (
@@ -58,7 +58,7 @@ export default function ReferralsPage() {
                 onClick={handleCopy}
                 className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-navy-800 font-bold text-xs rounded-xl transition"
               >
-                {copied ? '✓ Link Copied!' : 'Copy Link'}
+                {copied ? 'Link Copied' : 'Copy Link'}
               </button>
               <a
                 href={`https://wa.me/?text=${shareText}`}

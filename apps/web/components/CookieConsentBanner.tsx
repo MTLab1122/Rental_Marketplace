@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheckIcon, CloseIcon, CheckIcon } from './Icons';
+import { useMotionPresence } from './MotionDialog';
 
 export interface CookiePreferences {
   necessary: boolean;
@@ -22,6 +23,7 @@ export default function CookieConsentBanner() {
     marketing: false,
     timestamp: '',
   });
+  const { mounted, active } = useMotionPresence(visible, 240);
 
   useEffect(() => {
     // Check if consent has already been recorded
@@ -89,18 +91,21 @@ export default function CookieConsentBanner() {
     savePreferences(prefs);
   };
 
-  if (!visible) return null;
+  if (!mounted) return null;
 
   return (
     <aside
       role="region"
       aria-label="Cookie and Privacy Consent"
-      className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-6 bg-navy-950/95 backdrop-blur-md text-white border-t border-navy-800 shadow-2xl transition-all"
+      aria-hidden={!active}
+      inert={!active}
+      data-open={active}
+      className="motion-cookie-banner fixed bottom-0 inset-x-0 z-50 p-4 sm:p-6 bg-navy-950/95 backdrop-blur-md text-white border-t border-navy-800 shadow-2xl"
     >
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         {!showManage ? (
           <>
-            <div className="space-y-1.5 max-w-3xl">
+            <div className="motion-content-swap space-y-1.5 max-w-3xl">
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="w-5 h-5 text-emerald-400" />
                 <h2 className="text-sm font-bold text-white tracking-wide">
@@ -154,7 +159,7 @@ export default function CookieConsentBanner() {
             </div>
           </>
         ) : (
-          <div className="w-full space-y-4">
+          <div className="motion-content-swap w-full space-y-4">
             <div className="flex items-center justify-between border-b border-navy-800 pb-3">
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="w-5 h-5 text-emerald-400" />

@@ -11,6 +11,7 @@ export class MarketplaceIntelligenceService {
   async getOverview() {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
+    const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
     const [
       activeListingsCount,
       totalInquiriesCount,
@@ -18,53 +19,99 @@ export class MarketplaceIntelligenceService {
       totalSearchesCount,
       fraudAlertsCount,
       reputationSnapshots,
+      qualitySnapshots,
+      recentBookings,
     ] = await Promise.all([
       this.prisma.property.count({ where: { status: 'APPROVED', isAvailable: true } }),
       this.prisma.inquiry.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.booking.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       this.prisma.searchQueryLog
         .count({ where: { createdAt: { gte: thirtyDaysAgo } } })
-        .catch(() => 150),
+        .catch(() => 0),
       this.prisma.riskAssessment.count({
         where: { riskLevel: { in: ['HIGH', 'CRITICAL'] }, isResolved: false },
       }),
       this.prisma.landlordReputationSnapshot.findMany({
         take: 50,
         orderBy: { snapshotDate: 'desc' },
-        select: { responseRatePercent: true },
+        select: { responseRatePercent: true, averageResponseTimeMinutes: true },
       }),
+      this.prisma.propertyQualitySnapshot
+        .findMany({
+          take: 100,
+          orderBy: { snapshotDate: 'desc' },
+          select: { overallQualityScore: true },
+        })
+        .catch(() => [] as Array<{ overallQualityScore: unknown }>),
+      this.prisma.booking
+        .findMany({
+          where: { createdAt: { gte: sixtyDaysAgo } },
+          take: 50,
+          select: { createdAt: true, inquiry: { select: { createdAt: true } } },
+        })
+        .catch(() => []),
     ]);
 
-    // Conversions
-    const safeSearches = Math.max(totalSearchesCount, 1);
-    const safeInquiries = Math.max(totalInquiriesCount, 1);
-    const searchToInquiryRate = Number(((totalInquiriesCount / safeSearches) * 100).toFixed(2));
-    const inquiryToBookingRate = Number(((totalBookingsCount / safeInquiries) * 100).toFixed(2));
+    // Conversions (0 when zero volume rather than fabricating synthetic baselines)
+    const searchToInquiryRate =
+      totalSearchesCount > 0
+        ? Number(((totalInquiriesCount / totalSearchesCount) * 100).toFixed(2))
+        : 0;
+    const inquiryToBookingRate =
+      totalInquiriesCount > 0
+        ? Number(((totalBookingsCount / totalInquiriesCount) * 100).toFixed(2))
+        : 0;
 
-    // Response rate
-    let avgResponseRate = 88.5;
+    let avgResponseRate = 0;
+    let avgResponseHours = 0;
     if (reputationSnapshots.length > 0) {
       const sum = reputationSnapshots.reduce((acc, r) => acc + Number(r.responseRatePercent), 0);
       avgResponseRate = Number((sum / reputationSnapshots.length).toFixed(1));
+      const mins = reputationSnapshots.reduce(
+        (acc, r) => acc + Number(r.averageResponseTimeMinutes || 0),
+        0,
+      );
+      avgResponseHours = Number((mins / reputationSnapshots.length / 60).toFixed(2));
     }
 
-    // Supply-demand ratio: Active listings per 10 inquiries
-    const supplyDemandRatio = Number(
-      (activeListingsCount / Math.max(totalInquiriesCount, 1)).toFixed(2),
-    );
+    let listingQualityScoreAverage = 0;
+    if (qualitySnapshots.length > 0) {
+      const qSum = qualitySnapshots.reduce((acc, q) => acc + Number(q.overallQualityScore || 0), 0);
+      listingQualityScoreAverage = Number((qSum / qualitySnapshots.length).toFixed(1));
+    }
 
-    // Demand Index (0-100 scale benchmarked against Peshawar historical peak)
-    const demandIndex = Math.min(100, Math.round(Math.log10(safeInquiries + 10) * 35));
+    let avgDaysToBooking = 0;
+    const pairedBookings = recentBookings.filter((b) => b.inquiry?.createdAt);
+    if (pairedBookings.length > 0) {
+      const daysSum = pairedBookings.reduce((acc, b) => {
+        const diffMs = Math.max(
+          0,
+          b.createdAt.getTime() - (b.inquiry?.createdAt.getTime() || b.createdAt.getTime()),
+        );
+        return acc + diffMs / 86400000;
+      }, 0);
+      avgDaysToBooking = Number((daysSum / pairedBookings.length).toFixed(1));
+    }
+
+    // Supply-demand ratio: Active listings per inquiry
+    const supplyDemandRatio =
+      totalInquiriesCount > 0 ? Number((activeListingsCount / totalInquiriesCount).toFixed(2)) : 0;
+
+    // Demand Index (0-100 scale computed strictly from real inquiry count)
+    const demandIndex =
+      totalInquiriesCount > 0
+        ? Math.min(100, Math.round(Math.log10(totalInquiriesCount + 10) * 35))
+        : 0;
 
     return {
       overallDemandIndex: demandIndex,
       supplyDemandRatio,
-      avgDaysToInquiry: 3.4,
-      avgDaysToBooking: 8.2,
+      avgDaysToInquiry: avgResponseHours > 0 ? Number((avgResponseHours / 24).toFixed(2)) : 0,
+      avgDaysToBooking,
       searchToInquiryConversionRate: searchToInquiryRate,
       inquiryToBookingConversionRate: inquiryToBookingRate,
       averageLandlordResponseRate: avgResponseRate,
-      listingQualityScoreAverage: 82.4,
+      listingQualityScoreAverage,
       fraudAlertsCount,
       activeSupply: activeListingsCount,
       inquiryVolume30Days: totalInquiriesCount,
@@ -112,6 +159,25 @@ export class MarketplaceIntelligenceService {
         const demandIndex = Math.min(100, Math.round(inquiriesCount * 4.2 + activeCount * 1.5));
         const supplyDemandRatio = Number((activeCount / Math.max(inquiriesCount, 1)).toFixed(2));
 
+        const previous30DaysInquiries = await this.prisma.inquiry.count({
+          where: {
+            property: { localityId: loc.id },
+            createdAt: {
+              gte: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
+              lt: thirtyDaysAgo,
+            },
+          },
+        });
+        const growthTrendPercentage =
+          previous30DaysInquiries > 0
+            ? Number(
+                (
+                  ((inquiriesCount - previous30DaysInquiries) / previous30DaysInquiries) *
+                  100
+                ).toFixed(1),
+              )
+            : 0;
+
         return {
           localityId: loc.id,
           localityName: loc.name,
@@ -120,7 +186,7 @@ export class MarketplaceIntelligenceService {
           inquiryVolume30Days: inquiriesCount,
           medianRentPkr: medianRent,
           supplyDemandRatio,
-          growthTrendPercentage: 12.5, // MoM search & inquiry velocity
+          growthTrendPercentage,
         };
       }),
     );

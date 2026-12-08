@@ -116,10 +116,10 @@ export default function NotificationsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-3 animate-pulse">
-          <div className="h-20 bg-white border border-navy-100 rounded-m3-lg p-4" />
-          <div className="h-20 bg-white border border-navy-100 rounded-m3-lg p-4" />
-          <div className="h-20 bg-white border border-navy-100 rounded-m3-lg p-4" />
+        <div className="space-y-3">
+          <div className="motion-skeleton h-20 rounded-m3-lg border border-navy-100 p-4" />
+          <div className="motion-skeleton h-20 rounded-m3-lg border border-navy-100 p-4" />
+          <div className="motion-skeleton h-20 rounded-m3-lg border border-navy-100 p-4" />
         </div>
       ) : notifications.length > 0 ? (
         <div className="space-y-3">

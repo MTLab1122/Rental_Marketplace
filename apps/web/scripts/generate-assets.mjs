@@ -91,6 +91,10 @@ function createPng(width, height, r, g, b) {
 const ogPng = createPng(1200, 630, 15, 23, 42);
 fs.writeFileSync(path.join(publicDir, 'og-image.png'), ogPng);
 
+// Generate 512x512 brand logo PNG with Emerald (#059669 = 5, 150, 105)
+const logoPng = createPng(512, 512, 5, 150, 105);
+fs.writeFileSync(path.join(publicDir, 'logo.png'), logoPng);
+
 // Generate 180x180 Apple Touch Icon with Emerald (#059669 = 5, 150, 105)
 const appleTouch = createPng(180, 180, 5, 150, 105);
 fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), appleTouch);
@@ -220,4 +224,4 @@ icoEntry.writeUInt32LE(22, 12); // offset (6 + 16 = 22)
 const faviconIco = Buffer.concat([icoHeader, icoEntry, appleTouch]);
 fs.writeFileSync(path.join(publicDir, 'favicon.ico'), faviconIco);
 
-console.log('Public assets generated successfully in', publicDir);
+process.stdout.write(`Public assets generated successfully in ${publicDir}\n`);

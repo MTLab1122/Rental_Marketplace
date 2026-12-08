@@ -3,16 +3,22 @@ import 'package:intl/intl.dart';
 enum PropertyEligibility {
   studentsOnly,
   familiesOnly,
+  jobHoldersOnly,
+  shortStayOnly,
 }
 
 enum PropertyType {
   singleRoom,
   sharedRoom,
   hostelBed,
+  hostel,
+  portion,
   fullHouse,
+  house,
   upperPortion,
   lowerPortion,
   apartment,
+  residentialUnit,
   studio,
 }
 
@@ -131,7 +137,16 @@ class PropertyModel {
   }
 
   String get eligibilityLabel {
-    return eligibility == PropertyEligibility.studentsOnly ? 'Students Only' : 'Families Only';
+    switch (eligibility) {
+      case PropertyEligibility.studentsOnly:
+        return 'Students Only';
+      case PropertyEligibility.familiesOnly:
+        return 'Families Only';
+      case PropertyEligibility.jobHoldersOnly:
+        return 'Working Professionals';
+      case PropertyEligibility.shortStayOnly:
+        return 'Short Stay Eligible';
+    }
   }
 
   String get propertyTypeLabel {
@@ -142,7 +157,12 @@ class PropertyModel {
         return 'Shared Room';
       case PropertyType.hostelBed:
         return 'Hostel Bed';
+      case PropertyType.hostel:
+        return 'Hostel';
+      case PropertyType.portion:
+        return 'Portion';
       case PropertyType.fullHouse:
+      case PropertyType.house:
         return 'Full House';
       case PropertyType.upperPortion:
         return 'Upper Portion';
@@ -150,6 +170,8 @@ class PropertyModel {
         return 'Lower Portion';
       case PropertyType.apartment:
         return 'Apartment';
+      case PropertyType.residentialUnit:
+        return 'Residential Unit';
       case PropertyType.studio:
         return 'Studio';
     }
@@ -157,8 +179,17 @@ class PropertyModel {
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
     PropertyEligibility parseEligibility(String? e) {
-      if (e == 'FAMILIES_ONLY') return PropertyEligibility.familiesOnly;
-      return PropertyEligibility.studentsOnly;
+      switch (e) {
+        case 'FAMILIES_ONLY':
+          return PropertyEligibility.familiesOnly;
+        case 'JOB_HOLDERS_ONLY':
+          return PropertyEligibility.jobHoldersOnly;
+        case 'SHORT_STAY_ONLY':
+          return PropertyEligibility.shortStayOnly;
+        case 'STUDENTS_ONLY':
+        default:
+          return PropertyEligibility.studentsOnly;
+      }
     }
 
     PropertyType parsePropertyType(String? t) {
@@ -169,14 +200,22 @@ class PropertyModel {
           return PropertyType.sharedRoom;
         case 'HOSTEL_BED':
           return PropertyType.hostelBed;
+        case 'HOSTEL':
+          return PropertyType.hostel;
+        case 'PORTION':
+          return PropertyType.portion;
         case 'FULL_HOUSE':
           return PropertyType.fullHouse;
+        case 'HOUSE':
+          return PropertyType.house;
         case 'UPPER_PORTION':
           return PropertyType.upperPortion;
         case 'LOWER_PORTION':
           return PropertyType.lowerPortion;
         case 'APARTMENT':
           return PropertyType.apartment;
+        case 'RESIDENTIAL_UNIT':
+          return PropertyType.residentialUnit;
         case 'STUDIO':
           return PropertyType.studio;
         default:

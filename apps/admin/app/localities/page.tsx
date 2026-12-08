@@ -8,6 +8,7 @@ import {
   updateLocalityStatus,
   deleteLocality,
 } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function LocalitiesManagementPage() {
   const [localities, setLocalities] = useState<any[]>([]);
@@ -131,7 +132,7 @@ export default function LocalitiesManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>📍</span> Peshawar Locality Governance
+            Peshawar Locality Governance
           </h1>
           <p className="text-sm text-slate-400">
             Define and manage official Peshawar municipal zones, coordinates, and geo-fenced
@@ -206,7 +207,7 @@ export default function LocalitiesManagementPage() {
                     <td className="px-6 py-4">
                       <button
                         onClick={() => handleToggleStatus(loc)}
-                        className={`px-2.5 py-1 text-xs font-bold rounded-full transition ${
+                        className={`px-2.5 py-1 text-xs font-bold rounded-md transition ${
                           loc.isActive
                             ? 'bg-emerald-950 text-emerald-400 border border-emerald-800 hover:bg-emerald-900'
                             : 'bg-red-950 text-red-400 border border-red-800 hover:bg-red-900'
@@ -238,110 +239,112 @@ export default function LocalitiesManagementPage() {
       </div>
 
       {/* Modal: Create or Edit Locality */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-bold text-lg text-white">
-              {editingLocality ? 'Edit Locality' : 'Add New Peshawar Locality'}
-            </h3>
-            <form onSubmit={handleSave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                  Locality Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. University Town, Hayatabad Phase 3"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                  Postal Code
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 25000"
-                  value={formData.postalCode}
-                  onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+      <AdminModalPresence open={isModalOpen}>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="font-bold text-lg text-white">
+                {editingLocality ? 'Edit Locality' : 'Add New Peshawar Locality'}
+              </h3>
+              <form onSubmit={handleSave} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                    Latitude
+                    Locality Name
                   </label>
                   <input
-                    type="number"
-                    step="any"
+                    type="text"
                     required
-                    value={formData.latitude}
-                    onChange={(e) =>
-                      setFormData({ ...formData, latitude: parseFloat(e.target.value) || 0 })
-                    }
+                    placeholder="e.g. University Town, Hayatabad Phase 3"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
                   />
                 </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                    Longitude
+                    Postal Code
                   </label>
                   <input
-                    type="number"
-                    step="any"
-                    required
-                    value={formData.longitude}
-                    onChange={(e) =>
-                      setFormData({ ...formData, longitude: parseFloat(e.target.value) || 0 })
-                    }
+                    type="text"
+                    placeholder="e.g. 25000"
+                    value={formData.postalCode}
+                    onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                  Description / Landmarks
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Near University of Peshawar, main Jamrud Road access"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
-                />
-              </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      Latitude
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={formData.latitude}
+                      onChange={(e) =>
+                        setFormData({ ...formData, latitude: parseFloat(e.target.value) || 0 })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      Longitude
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={formData.longitude}
+                      onChange={(e) =>
+                        setFormData({ ...formData, longitude: parseFloat(e.target.value) || 0 })
+                      }
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-semibold transition"
-                >
-                  {actionLoading
-                    ? 'Saving...'
-                    : editingLocality
-                      ? 'Update Locality'
-                      : 'Create Locality'}
-                </button>
-              </div>
-            </form>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                    Description / Landmarks
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. Near University of Peshawar, main Jamrud Road access"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 text-sm text-slate-400 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionLoading}
+                    className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-semibold transition"
+                  >
+                    {actionLoading
+                      ? 'Saving...'
+                      : editingLocality
+                        ? 'Update Locality'
+                        : 'Create Locality'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

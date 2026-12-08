@@ -9,13 +9,32 @@ import {
   ConversationSummaryDto,
   MessageDto,
 } from '@rental-peshawar/shared-types';
-import { MOCK_PESHAWAR_LOCALITIES, MOCK_PESHAWAR_PROPERTIES } from './mock-data';
+import { PESHAWAR_LOCALITIES_CONFIG } from '@rental-peshawar/config';
 
-const API_BASE_URL = process.env['NEXT_PUBLIC_API_URL'] || 'http://localhost:3000/api/v1';
+const rawApiOrigin = (process.env['NEXT_PUBLIC_API_URL'] || 'http://localhost:4000').replace(
+  /\/api\/v1\/?$/,
+  '',
+);
+const API_BASE_URL = typeof window !== 'undefined' ? '/api/v1' : `${rawApiOrigin}/api/v1`;
+
+const CANONICAL_PESHAWAR_LOCALITIES: LocalityDto[] = PESHAWAR_LOCALITIES_CONFIG.map((loc, idx) => ({
+  id: `loc-${loc.slug}`,
+  name: loc.name,
+  slug: loc.slug,
+  description: loc.description,
+  postalCode: loc.postalCode,
+  latitude: loc.centerCoordinates.latitude,
+  longitude: loc.centerCoordinates.longitude,
+  isActive: true,
+  sortOrder: idx + 1,
+  propertyCount: 0,
+}));
 
 async function fetchWithAuth(endpoint: string, options: RequestInit = {}, token?: string | null) {
   const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+  if (!headers.has('Content-Type') && !(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
@@ -24,14 +43,15 @@ async function fetchWithAuth(endpoint: string, options: RequestInit = {}, token?
   const res = await fetch(`${API_BASE_URL}${endpoint}`, {
     ...options,
     headers,
+    credentials: 'include',
   });
 
-  const body = await res.json();
+  const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(body?.error?.message || body?.message || 'API request failed');
+    throw new Error(body?.error?.message || body?.message || `API request failed (${res.status})`);
   }
 
-  return body.data;
+  return body?.data !== undefined ? body.data : body;
 }
 
 export interface PropertyFilterParams {
@@ -42,6 +62,17 @@ export interface PropertyFilterParams {
   maxRent?: number;
   minBedrooms?: number;
   furnishing?: string;
+  genderPreference?: string;
+  supportsShortStay?: boolean;
+  stayReason?: string;
+  stayNights?: number;
+  stayStartDate?: string;
+  stayEndDate?: string;
+  guestCount?: number;
+  requiresAccessibility?: boolean;
+  requiresParking?: boolean;
+  petPolicy?: string;
+  verifiedLandlordsOnly?: boolean;
   search?: string;
   sortBy?: 'NEWEST' | 'PRICE_ASC' | 'PRICE_DESC' | 'POPULARITY';
   limit?: number;
@@ -61,6 +92,19 @@ export async function getProperties(
     if (params.maxRent) searchParams.append('maxRent', params.maxRent.toString());
     if (params.minBedrooms) searchParams.append('minBedrooms', params.minBedrooms.toString());
     if (params.furnishing) searchParams.append('furnishing', params.furnishing);
+    if (params.genderPreference) searchParams.append('genderPreference', params.genderPreference);
+    if (params.supportsShortStay !== undefined) {
+      searchParams.append('supportsShortStay', String(params.supportsShortStay));
+    }
+    if (params.stayReason) searchParams.append('stayReason', params.stayReason);
+    if (params.stayNights) searchParams.append('stayNights', String(params.stayNights));
+    if (params.stayStartDate) searchParams.append('stayStartDate', params.stayStartDate);
+    if (params.stayEndDate) searchParams.append('stayEndDate', params.stayEndDate);
+    if (params.guestCount) searchParams.append('guestCount', String(params.guestCount));
+    if (params.requiresAccessibility) searchParams.append('requiresAccessibility', 'true');
+    if (params.requiresParking) searchParams.append('requiresParking', 'true');
+    if (params.petPolicy) searchParams.append('petPolicy', params.petPolicy);
+    if (params.verifiedLandlordsOnly) searchParams.append('verifiedLandlordsOnly', 'true');
     if (params.search) searchParams.append('search', params.search);
     if (params.sortBy) searchParams.append('sortBy', params.sortBy);
     if (params.limit) searchParams.append('limit', params.limit.toString());
@@ -72,59 +116,14 @@ export async function getProperties(
       { method: 'GET' },
       token,
     );
-    if (res?.items && Array.isArray(res.items) && res.items.length > 0) {
-      return res;
-    }
+    return {
+      items: Array.isArray(res?.items) ? res.items : [],
+      nextCursor: res?.nextCursor ?? null,
+      hasMore: Boolean(res?.hasMore),
+    };
   } catch {
-    // API offline or empty, use realistic Peshawar mock dataset
+    return { items: [], nextCursor: null, hasMore: false };
   }
-
-  let filtered = [...MOCK_PESHAWAR_PROPERTIES];
-  if (params.tenantType) {
-    const targetEligibility = params.tenantType === 'STUDENT' ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-    filtered = filtered.filter((p) => p.eligibility === targetEligibility);
-  }
-  if (params.localityId) {
-    const locId = params.localityId.toLowerCase();
-    filtered = filtered.filter(
-      (p) =>
-        p.localityId?.toLowerCase() === locId ||
-        p.locality?.slug?.toLowerCase() === locId ||
-        (p.locality?.name?.toLowerCase().includes(locId) ?? false),
-    );
-  }
-  if (params.propertyType) {
-    const propType = params.propertyType;
-    filtered = filtered.filter((p) => p.propertyType === propType);
-  }
-  if (params.minRent !== undefined) {
-    const min = params.minRent;
-    filtered = filtered.filter((p) => p.monthlyRentPkr >= min);
-  }
-  if (params.maxRent !== undefined) {
-    const max = params.maxRent;
-    filtered = filtered.filter((p) => p.monthlyRentPkr <= max);
-  }
-  if (params.minBedrooms !== undefined) {
-    const beds = params.minBedrooms;
-    filtered = filtered.filter((p) => p.bedrooms >= beds);
-  }
-  if (params.furnishing && params.furnishing !== 'Any') {
-    const furn = params.furnishing.toLowerCase();
-    filtered = filtered.filter((p) => p.furnishing?.toLowerCase() === furn);
-  }
-  if (params.search) {
-    const term = params.search.toLowerCase();
-    filtered = filtered.filter(
-      (p) =>
-        p.title.toLowerCase().includes(term) ||
-        (p.description || '').toLowerCase().includes(term) ||
-        (p.address || '').toLowerCase().includes(term) ||
-        (p.localityName || '').toLowerCase().includes(term),
-    );
-  }
-
-  return { items: filtered, nextCursor: null, hasMore: false };
 }
 
 export async function getFeaturedProperties(
@@ -135,19 +134,10 @@ export async function getFeaturedProperties(
   try {
     const query = tenantType ? `?tenantType=${tenantType}&limit=${limit}` : `?limit=${limit}`;
     const res = await fetchWithAuth(`/properties/featured${query}`, { method: 'GET' }, token);
-    if (res?.items && Array.isArray(res.items) && res.items.length > 0) {
-      return res;
-    }
+    return { items: Array.isArray(res?.items) ? res.items : [] };
   } catch {
-    // API offline, fallback
+    return { items: [] };
   }
-
-  let filtered = [...MOCK_PESHAWAR_PROPERTIES];
-  if (tenantType) {
-    const targetEligibility = tenantType === 'STUDENT' ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-    filtered = filtered.filter((p) => p.eligibility === targetEligibility);
-  }
-  return { items: filtered.slice(0, limit) };
 }
 
 export async function getRecentProperties(
@@ -158,35 +148,17 @@ export async function getRecentProperties(
   try {
     const query = tenantType ? `?tenantType=${tenantType}&limit=${limit}` : `?limit=${limit}`;
     const res = await fetchWithAuth(`/properties/recent${query}`, { method: 'GET' }, token);
-    if (res?.items && Array.isArray(res.items) && res.items.length > 0) {
-      return res;
-    }
+    return { items: Array.isArray(res?.items) ? res.items : [] };
   } catch {
-    // API offline, fallback
+    return { items: [] };
   }
-
-  let filtered = [...MOCK_PESHAWAR_PROPERTIES];
-  if (tenantType) {
-    const targetEligibility = tenantType === 'STUDENT' ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-    filtered = filtered.filter((p) => p.eligibility === targetEligibility);
-  }
-  return { items: filtered.slice(0, limit) };
 }
 
 export async function getPropertyBySlugOrId(
   idOrSlug: string,
   token?: string | null,
 ): Promise<PropertySummaryDto> {
-  try {
-    const res = await fetchWithAuth(`/properties/${idOrSlug}`, { method: 'GET' }, token);
-    if (res?.id) return res;
-  } catch {
-    // fallback
-  }
-
-  const found = MOCK_PESHAWAR_PROPERTIES.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
-  if (found) return found;
-  return MOCK_PESHAWAR_PROPERTIES[0]!;
+  return fetchWithAuth(`/properties/${idOrSlug}`, { method: 'GET' }, token);
 }
 
 export async function getLocalities(): Promise<LocalityDto[]> {
@@ -194,27 +166,19 @@ export async function getLocalities(): Promise<LocalityDto[]> {
     const res = await fetchWithAuth('/localities', { method: 'GET' });
     if (Array.isArray(res) && res.length > 0) return res;
   } catch {
-    // fallback
+    // Reference municipal locality taxonomy only; zero fabricated counts
   }
-  return MOCK_PESHAWAR_LOCALITIES;
+  return CANONICAL_PESHAWAR_LOCALITIES;
 }
 
 export async function getAmenities(): Promise<
   Array<{ id: string; name: string; code: string; category: string }>
 > {
   try {
-    return await fetchWithAuth('/properties/amenities', { method: 'GET' });
+    const res = await fetchWithAuth('/properties/amenities', { method: 'GET' });
+    return Array.isArray(res) ? res : [];
   } catch {
-    return [
-      { id: 'am-1', name: 'High-Speed Wi-Fi', code: 'WIFI', category: 'Connectivity' },
-      { id: 'am-2', name: 'Backup Generator', code: 'GENERATOR', category: 'Utilities' },
-      { id: 'am-3', name: 'UPS Inverter', code: 'UPS', category: 'Utilities' },
-      { id: 'am-4', name: 'Water Bore / Filter', code: 'WATER', category: 'Utilities' },
-      { id: 'am-5', name: 'Dedicated Car Parking', code: 'PARKING', category: 'Convenience' },
-      { id: 'am-6', name: '24/7 Security Guard', code: 'SECURITY', category: 'Safety' },
-      { id: 'am-7', name: 'Air Conditioning', code: 'AC', category: 'Comfort' },
-      { id: 'am-8', name: 'Separate Kitchen', code: 'KITCHEN', category: 'Features' },
-    ];
+    return [];
   }
 }
 
@@ -527,7 +491,7 @@ export async function updateLandlordPropertyImages(id: string, images: any[], to
   return fetchWithAuth(
     `/landlord/properties/${id}/images`,
     {
-      method: 'PATCH',
+      method: 'POST',
       body: JSON.stringify({ images }),
     },
     token,
@@ -541,8 +505,8 @@ export async function getLandlordInquiry(id: string, token: string) {
 export async function updateLandlordInquiryStatus(
   id: string,
   status: string,
-  note: string | undefined,
-  token: string,
+  note?: string,
+  token?: string,
 ) {
   return fetchWithAuth(
     `/landlord/inquiries/${id}/status`,
@@ -574,19 +538,27 @@ export async function recordPropertyView(
   source: 'WEB' | 'MOBILE' | 'ADMIN_REFERRAL' = 'WEB',
   localityId?: string,
 ) {
-  return fetchWithAuth(`/properties/${propertyId}/view`, {
-    method: 'POST',
-    body: JSON.stringify({ source, localityId }),
-  });
+  try {
+    return await fetchWithAuth(`/properties/${propertyId}/view`, {
+      method: 'POST',
+      body: JSON.stringify({ source, localityId }),
+    });
+  } catch {
+    return { recorded: false };
+  }
 }
 
 // ==========================================
-// PHASE 11: REVIEWS, REPUTATION & TRUST APIS
+// REVIEWS, REPUTATION & TRUST APIS
 // ==========================================
 
 export async function getPropertyReviews(propertyId: string, query?: Record<string, any>) {
-  const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
-  return fetchWithAuth(`/properties/${propertyId}/reviews${qs}`, { method: 'GET' });
+  try {
+    const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+    return await fetchWithAuth(`/properties/${propertyId}/reviews${qs}`, { method: 'GET' });
+  } catch {
+    return { items: [], summary: { averageRating: 0, totalReviews: 0 } };
+  }
 }
 
 export async function submitPropertyReview(propertyId: string, data: any, token: string) {
@@ -654,7 +626,7 @@ export async function getPropertyQuality(propertyId: string) {
 }
 
 // ==========================================
-// PHASE 12: SAVED SEARCHES, ALERTS & RECOMMENDATIONS
+// SAVED SEARCHES, ALERTS & RECOMMENDATIONS
 // ==========================================
 
 export async function createSavedSearch(data: any, token: string) {
@@ -722,37 +694,57 @@ export async function updateNotificationPreferences(data: any, token: string) {
 }
 
 export async function getForYouRecommendations(query?: Record<string, any>, token?: string) {
-  const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
-  return fetchWithAuth(`/recommendations/for-you${qs}`, { method: 'GET' }, token);
+  try {
+    const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+    return await fetchWithAuth(`/recommendations/for-you${qs}`, { method: 'GET' }, token);
+  } catch {
+    return { items: [] };
+  }
 }
 
 export async function getSimilarProperties(propertyId: string, limit = 6, token?: string) {
-  return fetchWithAuth(
-    `/recommendations/similar/${propertyId}?limit=${limit}`,
-    { method: 'GET' },
-    token,
-  );
+  try {
+    return await fetchWithAuth(
+      `/recommendations/similar/${propertyId}?limit=${limit}`,
+      { method: 'GET' },
+      token,
+    );
+  } catch {
+    return { items: [] };
+  }
 }
 
 export async function getNearbyProperties(query?: Record<string, any>, token?: string) {
-  const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
-  return fetchWithAuth(`/recommendations/nearby${qs}`, { method: 'GET' }, token);
+  try {
+    const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+    return await fetchWithAuth(`/recommendations/nearby${qs}`, { method: 'GET' }, token);
+  } catch {
+    return { items: [] };
+  }
 }
 
 export async function getTrendingProperties(query?: Record<string, any>, token?: string) {
-  const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
-  return fetchWithAuth(`/recommendations/trending${qs}`, { method: 'GET' }, token);
+  try {
+    const qs = query ? `?${new URLSearchParams(query).toString()}` : '';
+    return await fetchWithAuth(`/recommendations/trending${qs}`, { method: 'GET' }, token);
+  } catch {
+    return { items: [] };
+  }
 }
 
 export async function getRecentlyViewedProperties(sessionId?: string, limit = 10, token?: string) {
-  const qs = new URLSearchParams();
-  if (sessionId) qs.append('sessionId', sessionId);
-  if (limit) qs.append('limit', limit.toString());
-  return fetchWithAuth(
-    `/recommendations/recently-viewed?${qs.toString()}`,
-    { method: 'GET' },
-    token,
-  );
+  try {
+    const qs = new URLSearchParams();
+    if (sessionId) qs.append('sessionId', sessionId);
+    if (limit) qs.append('limit', limit.toString());
+    return await fetchWithAuth(
+      `/recommendations/recently-viewed?${qs.toString()}`,
+      { method: 'GET' },
+      token,
+    );
+  } catch {
+    return { items: [] };
+  }
 }
 
 export async function recordPropertyImpression(
@@ -765,14 +757,18 @@ export async function recordPropertyImpression(
   },
   token?: string,
 ) {
-  return fetchWithAuth(
-    '/events/property-impression',
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-    token,
-  );
+  try {
+    return await fetchWithAuth(
+      '/events/property-impression',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+      token,
+    );
+  } catch {
+    return { recorded: false };
+  }
 }
 
 export async function recordPropertyClick(
@@ -785,14 +781,18 @@ export async function recordPropertyClick(
   },
   token?: string,
 ) {
-  return fetchWithAuth(
-    '/events/property-click',
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-    token,
-  );
+  try {
+    return await fetchWithAuth(
+      '/events/property-click',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+      token,
+    );
+  } catch {
+    return { recorded: false };
+  }
 }
 
 export async function recordSearchQueryEvent(
@@ -806,18 +806,22 @@ export async function recordSearchQueryEvent(
   },
   token?: string,
 ) {
-  return fetchWithAuth(
-    '/events/search-query',
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-    token,
-  );
+  try {
+    return await fetchWithAuth(
+      '/events/search-query',
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+      token,
+    );
+  } catch {
+    return { recorded: false };
+  }
 }
 
 // ==========================================
-// PHASE 13: BOOKINGS, PAYMENTS, AGREEMENTS & DISPUTES
+// BOOKINGS, PAYMENTS, AGREEMENTS & DISPUTES
 // ==========================================
 
 export async function createBookingRequest(
@@ -936,8 +940,8 @@ export async function verifyManualPayment(
   );
 }
 
-export async function getReceiptByNumber(receiptNumber: string) {
-  return fetchWithAuth(`/payments/receipts/${receiptNumber}`, { method: 'GET' });
+export async function getReceiptByNumber(receiptNumber: string, token?: string) {
+  return fetchWithAuth(`/payments/receipts/${receiptNumber}`, { method: 'GET' }, token);
 }
 
 export async function getReceiptByPaymentId(paymentId: string, token: string) {
@@ -1011,7 +1015,7 @@ export async function sendDisputeMessage(
 }
 
 // ==========================================
-// PHASE 15: AI QUALITY, PRICING & SEMANTIC SEARCH
+// AI QUALITY, PRICING & SEMANTIC SEARCH
 // ==========================================
 
 export async function getPropertyQualitySuggestions(propertyId: string, token: string) {
@@ -1047,19 +1051,23 @@ export async function getPropertyPriceInsights(propertyId: string, token?: strin
 }
 
 export async function searchSemantic(query: string, filters?: Record<string, any>) {
-  const params = new URLSearchParams();
-  params.append('query', query);
-  if (filters?.eligibility) params.append('eligibility', filters.eligibility);
-  if (filters?.localityId) params.append('localityId', filters.localityId);
-  if (filters?.propertyType) params.append('propertyType', filters.propertyType);
-  if (filters?.minPrice) params.append('minPrice', String(filters.minPrice));
-  if (filters?.maxPrice) params.append('maxPrice', String(filters.maxPrice));
-  if (filters?.bedrooms) params.append('bedrooms', String(filters.bedrooms));
-  return fetchWithAuth(`/search/semantic?${params.toString()}`, { method: 'GET' });
+  try {
+    const params = new URLSearchParams();
+    params.append('query', query);
+    if (filters?.eligibility) params.append('eligibility', filters.eligibility);
+    if (filters?.localityId) params.append('localityId', filters.localityId);
+    if (filters?.propertyType) params.append('propertyType', filters.propertyType);
+    if (filters?.minPrice) params.append('minPrice', String(filters.minPrice));
+    if (filters?.maxPrice) params.append('maxPrice', String(filters.maxPrice));
+    if (filters?.bedrooms) params.append('bedrooms', String(filters.bedrooms));
+    return await fetchWithAuth(`/search/semantic?${params.toString()}`, { method: 'GET' });
+  } catch {
+    return { results: [], data: { results: [] } };
+  }
 }
 
 // ==========================================
-// PHASE 22: USER FEEDBACK & FEATURE EXPERIMENTATION
+// USER FEEDBACK & FEATURE EXPERIMENTATION
 // ==========================================
 
 export async function submitUserFeedback(
@@ -1092,10 +1100,14 @@ export async function evaluateFeatureFlags(
     platform?: string;
   } = {},
 ) {
-  const params = new URLSearchParams();
-  if (context.userId) params.append('userId', context.userId);
-  if (context.role) params.append('role', context.role);
-  if (context.locality) params.append('locality', context.locality);
-  if (context.platform) params.append('platform', context.platform);
-  return fetchWithAuth(`/experiments/flags?${params.toString()}`, { method: 'GET' });
+  try {
+    const params = new URLSearchParams();
+    if (context.userId) params.append('userId', context.userId);
+    if (context.role) params.append('role', context.role);
+    if (context.locality) params.append('locality', context.locality);
+    if (context.platform) params.append('platform', context.platform);
+    return await fetchWithAuth(`/experiments/flags?${params.toString()}`, { method: 'GET' });
+  } catch {
+    return {};
+  }
 }

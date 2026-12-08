@@ -83,7 +83,7 @@ export default function AdminEventsPage() {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <span>🔄</span> Event Store & Outbox Replay Console
+            Event Store & Outbox Replay Console
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Replay historical domain events from immutable append-only storage into queues for
@@ -121,18 +121,16 @@ export default function AdminEventsPage() {
         {/* Feedback Alerts */}
         {error && (
           <div className="p-4 rounded-lg bg-red-950/60 border border-red-800 text-red-400 text-sm flex items-center justify-between">
-            <span>⚠️ {error}</span>
+            <span>{error}</span>
             <button onClick={() => setError(null)} className="text-red-500 hover:text-white">
-              ✕
+              Close
             </button>
           </div>
         )}
 
         {replayResult && (
           <div className="p-4 rounded-lg bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-sm">
-            <div className="font-semibold text-emerald-400 mb-1">
-              ✅ Replay Completed Successfully
-            </div>
+            <div className="font-semibold text-emerald-400 mb-1">Replay Completed Successfully</div>
             <div>
               Total events evaluated:{' '}
               <strong className="font-mono text-white">{replayResult.replayedCount}</strong>. All
@@ -144,7 +142,7 @@ export default function AdminEventsPage() {
 
         {outboxResult && (
           <div className="p-4 rounded-lg bg-sky-950/60 border border-sky-800 text-sky-300 text-sm">
-            <div className="font-semibold text-sky-400 mb-1">🚀 Outbox Flush Executed</div>
+            <div className="font-semibold text-sky-400 mb-1">Outbox Flush Executed</div>
             <div>
               Processed:{' '}
               <strong className="font-mono text-white">{outboxResult.processedCount}</strong>,
@@ -215,7 +213,7 @@ export default function AdminEventsPage() {
                       }`}
                     >
                       <span className="truncate">{type}</span>
-                      <span>{isChecked ? '✓' : '+'}</span>
+                      <span>{isChecked ? '' : '+'}</span>
                     </button>
                   );
                 })}
@@ -228,7 +226,7 @@ export default function AdminEventsPage() {
                 disabled={loading}
                 className="px-6 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm transition disabled:opacity-50 flex items-center gap-2"
               >
-                <span>{loading ? '⏳' : '⚡'}</span>
+                <span>{loading ? '...' : 'Run'}</span>
                 <span>Initiate Event Replay</span>
               </button>
               <button

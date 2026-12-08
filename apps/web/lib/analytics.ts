@@ -48,12 +48,6 @@ export function trackEvent(eventName: AnalyticsEvent, payload: AnalyticsPayload 
     if (windowWithDataLayer.dataLayer && Array.isArray(windowWithDataLayer.dataLayer)) {
       windowWithDataLayer.dataLayer.push(eventData);
     }
-
-    // In non-production or test environments, log for debugging
-    if (process.env.NODE_ENV !== 'production') {
-      // eslint-disable-next-line no-console
-      console.log(`[RentPeshawar Analytics] ${eventName}:`, eventData);
-    }
   } catch {
     // Fail silently so user experience is never blocked by tracking errors
   }

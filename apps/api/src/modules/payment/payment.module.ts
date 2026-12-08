@@ -6,13 +6,13 @@ import { ManualBankTransferProvider } from './providers/manual-bank-transfer.pro
 import { JazzCashProvider } from './providers/jazzcash.provider';
 import { EasypaisaProvider } from './providers/easypaisa.provider';
 import { StripeProvider } from './providers/stripe.provider';
-import { PrismaService } from '../../database/prisma.service';
+import { DatabaseModule } from '../../database/database.module';
 import { AuditService } from '../../common/audit/audit.service';
 import { NotificationModule } from '../notification/notification.module';
 import { BookingModule } from '../booking/booking.module';
 
 @Module({
-  imports: [NotificationModule, forwardRef(() => BookingModule)],
+  imports: [DatabaseModule, NotificationModule, forwardRef(() => BookingModule)],
   controllers: [PaymentController],
   providers: [
     PaymentService,
@@ -21,7 +21,6 @@ import { BookingModule } from '../booking/booking.module';
     JazzCashProvider,
     EasypaisaProvider,
     StripeProvider,
-    PrismaService,
     AuditService,
   ],
   exports: [PaymentService, PaymentProviderFactory],

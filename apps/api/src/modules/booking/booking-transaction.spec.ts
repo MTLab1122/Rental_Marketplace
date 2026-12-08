@@ -24,6 +24,7 @@ import {
 } from '@rental-peshawar/shared-types';
 import { ConflictException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import * as crypto from 'crypto';
 
 describe('Phase 13: Payments, Bookings, Agreements, Ledger & Disputes', () => {
   let bookingService: BookingService;
@@ -325,21 +326,29 @@ describe('Phase 13: Payments, Bookings, Agreements, Ledger & Disputes', () => {
       expect(mockPrisma.receipt.create).toHaveBeenCalled();
     });
 
-    it('webhook rejects duplicate transaction reference to prevent double crediting', async () => {
+    it('webhook rejects unsigned/invalid signatures and deduplicates valid transactions', async () => {
+      const webhookPayload = {
+        pp_TxnRefNo: 'JC-12345',
+        pp_Amount: '13500000',
+        pp_ResponseCode: '000',
+      };
+
+      await expect(paymentService.handleWebhook('jazzcash', webhookPayload, '')).rejects.toThrow(
+        BadRequestException,
+      );
+
+      process.env['JAZZCASH_INTEGRITY_SALT'] = 'unit_test_hmac_salt_secure_key';
+      const validSig = crypto
+        .createHmac('sha256', process.env['JAZZCASH_INTEGRITY_SALT'])
+        .update(JSON.stringify(webhookPayload))
+        .digest('hex');
+
       mockPrisma.transaction.findUnique.mockResolvedValue({
         id: 'tx-existing',
         transactionReference: 'JC-12345',
       });
 
-      const result = await paymentService.handleWebhook(
-        'jazzcash',
-        {
-          pp_TxnRefNo: 'JC-12345',
-          pp_Amount: '13500000',
-          pp_ResponseCode: '000',
-        },
-        'test_signature',
-      );
+      const result = await paymentService.handleWebhook('jazzcash', webhookPayload, validSig);
 
       expect(result.duplicate).toBe(true);
       expect(mockPrisma.payment.create).not.toHaveBeenCalled();

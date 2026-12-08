@@ -58,10 +58,8 @@ export default function PropertyCard({
     }
   };
 
-  const isStudent = property.eligibility === PropertyEligibility.STUDENTS_ONLY;
-  const primaryImg =
-    property.images?.[0]?.url ||
-    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
+  const fallbackImg = '/placeholder-property.svg';
+  const [imgSrc, setImgSrc] = useState(property.images?.[0]?.url || fallbackImg);
 
   const formattedRent = Number(property.monthlyRentPkr).toLocaleString('en-PK');
   const formattedDeposit = property.securityDepositPkr
@@ -69,14 +67,17 @@ export default function PropertyCard({
     : null;
 
   return (
-    <article className="group bg-white rounded-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col h-full">
+    <article className="motion-card group bg-white rounded-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md flex flex-col h-full">
       {/* Property Image & Badges */}
       <div className="relative aspect-[16/10] bg-navy-100 overflow-hidden">
         <img
-          src={primaryImg}
+          src={imgSrc}
           alt={`Rental listing: ${property.title} in ${property.locality?.name || 'Peshawar'}`}
           width={800}
           height={500}
+          onError={() => {
+            if (imgSrc !== fallbackImg) setImgSrc(fallbackImg);
+          }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
@@ -86,21 +87,27 @@ export default function PropertyCard({
           {/* Eligibility Tag */}
           <span
             className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider border pointer-events-auto flex items-center gap-1 ${
-              isStudent
+              property.eligibility === PropertyEligibility.STUDENTS_ONLY
                 ? 'bg-student-bg text-student-text border-student-border'
-                : 'bg-family-bg text-family-text border-family-border'
+                : property.eligibility === PropertyEligibility.FAMILIES_ONLY
+                  ? 'bg-family-bg text-family-text border-family-border'
+                  : 'bg-peshawar-50 text-peshawar-900 border-peshawar-300'
             }`}
           >
-            {isStudent ? (
+            {property.eligibility === PropertyEligibility.STUDENTS_ONLY ? (
               <>
                 <StudentIcon className="w-3.5 h-3.5" />
                 <span>Students Only</span>
               </>
-            ) : (
+            ) : property.eligibility === PropertyEligibility.FAMILIES_ONLY ? (
               <>
                 <FamilyIcon className="w-3.5 h-3.5" />
                 <span>Families Only</span>
               </>
+            ) : property.eligibility === PropertyEligibility.JOB_HOLDERS_ONLY ? (
+              <span>Working Professionals</span>
+            ) : (
+              <span>Short Stay Eligible</span>
             )}
           </span>
 
@@ -115,9 +122,11 @@ export default function PropertyCard({
                 : 'bg-white/95 text-navy-700 hover:bg-white hover:text-red-600 border border-navy-200'
             }`}
             aria-label={isFavorited ? 'Remove from saved favorites' : 'Save to favorites'}
+            aria-pressed={isFavorited}
           >
             <svg
-              className="w-5 h-5 fill-current"
+              className="motion-heart w-5 h-5 fill-current"
+              data-favorite={isFavorited}
               viewBox="0 0 24 24"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"

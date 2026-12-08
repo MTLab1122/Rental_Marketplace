@@ -30,14 +30,18 @@ export class EasypaisaProvider implements PaymentProvider {
     const orderId = `ep_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
     if (!creds.storeId || !creds.hashKey) {
-      this.logger.warn('Easypaisa credentials not fully configured; operating in sandbox mode');
+      if (process.env['NODE_ENV'] === 'production') {
+        throw new Error('Easypaisa merchant credentials must be configured in production.');
+      }
+      this.logger.warn(
+        'Easypaisa credentials not configured; sandbox simulation only outside production.',
+      );
       return {
         paymentIntentId: orderId,
         status: PaymentStatus.PENDING,
         redirectUrl: `https://easypaystg.easypaisa.com.pk/easypay/Index.jsf?orderRefNum=${orderId}`,
         instructions: {
-          note: 'Easypaisa sandbox gateway mode',
-          storeId: 'MOCK_STORE',
+          note: 'Easypaisa sandbox configuration incomplete (non-production)',
         },
       };
     }
@@ -60,18 +64,22 @@ export class EasypaisaProvider implements PaymentProvider {
     secret?: string,
   ): Promise<WebhookVerificationResult> {
     const creds = this.getCredentials();
-    const hashKey = secret || creds.hashKey || 'mock_easypaisa_key';
+    const hashKey = secret || creds.hashKey;
 
     const responseCode = payload.responseCode || payload.desc;
     const isSuccess = responseCode === '0000' || payload.status === 'PAID';
 
-    let isValid = true;
-    if (signature && signature !== 'test_signature') {
+    let isValid = false;
+    if (hashKey && signature) {
       const computed = crypto
         .createHmac('sha256', hashKey)
         .update(JSON.stringify(payload))
-        .digest('hex');
-      isValid = signature.toLowerCase() === computed.toLowerCase();
+        .digest('hex')
+        .toLowerCase();
+      const provided = signature.trim().toLowerCase();
+      if (provided.length === computed.length) {
+        isValid = crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(computed));
+      }
     }
 
     return {

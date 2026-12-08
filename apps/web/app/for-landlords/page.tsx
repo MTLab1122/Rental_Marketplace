@@ -42,16 +42,19 @@ export default function ForLandlordsPage() {
         }),
       });
 
+      const payload = await res.json().catch(() => null);
       if (!res.ok) {
-        // Fallback gracefully for local offline demo testing
-        setSubmitted(true);
+        setError(
+          payload?.error?.message ||
+            payload?.message ||
+            'Unable to submit your callback request. Please verify the entered details or try again.',
+        );
         return;
       }
 
       setSubmitted(true);
     } catch {
-      // Local fallback for offline demo
-      setSubmitted(true);
+      setError('Network error while connecting to the PeshawarRent API. Please try again shortly.');
     } finally {
       setLoading(false);
     }
@@ -70,48 +73,48 @@ export default function ForLandlordsPage() {
               </span>
               <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
                 Rent Your Property in Peshawar with{' '}
-                <span className="text-peshawar-400">Zero Commission</span>
+                <span className="text-peshawar-400">Direct Tenant Inquiries</span>
               </h1>
               <p className="mt-4 text-lg text-slate-300 leading-relaxed max-w-2xl">
-                Say goodbye to property dealers charging 1 month rent broker fees. Connect directly
-                with CNIC-verified families, doctors, professors, and university students across
-                Khyber Pakhtunkhwa.
+                Connect directly with verified students, families, working professionals, and
+                short-stay visitors in Peshawar under transparent platform terms.
               </p>
 
-              {/* Stat Highlights */}
-              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-navy-800 pt-6">
+              {/* Policy Highlights */}
+              <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-navy-800 pt-6">
                 <div>
-                  <div className="text-3xl font-extrabold text-white">0%</div>
-                  <div className="text-xs text-slate-400 font-medium">Dealer Brokerage</div>
+                  <div className="text-2xl font-extrabold text-white">Direct</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Landlord-to-Tenant Inquiries
+                  </div>
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold text-white">&lt; 7 Days</div>
-                  <div className="text-xs text-slate-400 font-medium">Average Tenant Match</div>
+                  <div className="text-2xl font-extrabold text-white">Category-Scoped</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Student, Family, Professional & Short Stay
+                  </div>
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold text-white">100%</div>
-                  <div className="text-xs text-slate-400 font-medium">Verified Inquiries</div>
+                  <div className="text-2xl font-extrabold text-white">Moderated</div>
+                  <div className="text-xs text-slate-400 font-medium">
+                    Reviewed Peshawar Listings
+                  </div>
                 </div>
               </div>
 
-              {/* Direct WhatsApp Callout */}
+              {/* Landlord Account CTA */}
               <div className="mt-8 flex flex-wrap gap-4 items-center">
-                <a
-                  href="https://wa.me/923001234567?text=Hello%20Rental%20Peshawar%20team,%20I%20want%20to%20list%20my%20property%20for%20rent."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-6 py-3.5 rounded-xl shadow-lg transition"
+                <Link
+                  href="/register"
+                  className="inline-flex items-center gap-2 bg-peshawar-700 hover:bg-peshawar-800 text-white font-bold px-6 py-3.5 rounded-lg shadow-lg transition"
                 >
-                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z" />
-                  </svg>
-                  Chat on WhatsApp Concierge
-                </a>
+                  Create Landlord Account
+                </Link>
                 <Link
                   href="/pricing"
                   className="text-sm font-semibold text-slate-300 hover:text-white underline underline-offset-4"
                 >
-                  View Pro Subscription Plans →
+                  View Pro Subscription Plans
                 </Link>
               </div>
             </div>
@@ -121,13 +124,12 @@ export default function ForLandlordsPage() {
               <div className="bg-white rounded-2xl p-8 shadow-2xl text-navy-950 border border-slate-200">
                 {submitted ? (
                   <div className="text-center py-8">
-                    <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-md flex items-center justify-center mx-auto mb-4 text-3xl">
-                      ✓
+                    <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-md flex items-center justify-center mx-auto mb-4 text-sm font-black uppercase tracking-wider">
+                      OK
                     </div>
                     <h3 className="text-2xl font-bold text-navy-950">Thank You, Landlord!</h3>
                     <p className="mt-2 text-sm text-navy-600">
-                      Our Peshawar landlord onboarding specialist has received your request and will
-                      call you on WhatsApp within 2 business hours.
+                      Our Peshawar landlord onboarding team has received your callback request.
                     </p>
                     <div className="mt-6">
                       <Link
@@ -202,7 +204,8 @@ export default function ForLandlordsPage() {
                           <option value="Warsak Road">Warsak Road</option>
                           <option value="Saddar Peshawar">Saddar Peshawar</option>
                           <option value="Gulbahar">Gulbahar</option>
-                          <option value="DHA Peshawar">DHA Peshawar</option>
+                          <option value="Regi Model Town">Regi Model Town</option>
+                          <option value="Dalazak Road">Dalazak Road</option>
                         </select>
                       </div>
 

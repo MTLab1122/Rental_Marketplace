@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import {
   SloMetricDto,
   ErrorBudgetSummaryDto,
@@ -26,7 +26,6 @@ export class ReliabilityService {
 
   constructor() {
     this.initializeSlos();
-    this.seedInitialFeedback();
   }
 
   private initializeSlos() {
@@ -181,53 +180,6 @@ export class ReliabilityService {
     }
   }
 
-  private seedInitialFeedback() {
-    this.feedbackList = [
-      {
-        id: 'fb-001',
-        userId: 'usr-landlord-hayatabad',
-        persona: 'LANDLORD',
-        rating: 5,
-        category: FeedbackCategory.GENERAL,
-        comment:
-          'Excellent response time from verified tenants in Hayatabad Phase 2. Rental agreement generated cleanly.',
-        pageUrl: '/properties',
-        locality: 'Hayatabad',
-        sentiment: 'POSITIVE',
-        createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
-        requiresFollowUp: false,
-      },
-      {
-        id: 'fb-002',
-        userId: 'usr-tenant-student',
-        persona: 'TENANT',
-        rating: 4,
-        category: FeedbackCategory.FEATURE_REQUEST,
-        comment:
-          'Please add a dedicated filter for UPS and Solar backup. Warsak Road gets load-shedding during study hours.',
-        pageUrl: '/search',
-        locality: 'Warsak Road',
-        sentiment: 'POSITIVE',
-        createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-        requiresFollowUp: false,
-      },
-      {
-        id: 'fb-003',
-        userId: 'usr-tenant-family',
-        persona: 'TENANT',
-        rating: 2,
-        category: FeedbackCategory.SEARCH_QUALITY,
-        comment:
-          'Found an apartment in University Town but upon physical inspection landlord stated bachelor students only.',
-        pageUrl: '/properties/prop-102',
-        locality: 'University Town',
-        sentiment: 'NEGATIVE',
-        createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-        requiresFollowUp: true,
-      },
-    ];
-  }
-
   /**
    * Retrieves all 11 SLOs and the calculated cumulative Error Budget summary.
    */
@@ -277,16 +229,7 @@ export class ReliabilityService {
     return {
       summary,
       slos: sloList,
-      recentIncidents: [
-        {
-          id: 'INC-2026-11-01',
-          severity: 'SEV-2',
-          title: 'Redis Connection Pool Exhaustion during Hayatabad promotion campaign',
-          startedAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-          resolvedAt: new Date(Date.now() - 3600000 * 47.5).toISOString(),
-          status: 'RESOLVED',
-        },
-      ],
+      recentIncidents: [],
     };
   }
 
@@ -306,6 +249,11 @@ export class ReliabilityService {
    * Simulates or resets the error budget consumption for chaos/staging tests.
    */
   simulateErrorBudget(consumptionPercent: number | null): ErrorBudgetSummaryDto {
+    if (process.env['NODE_ENV'] === 'production') {
+      throw new ForbiddenException(
+        'Error budget simulation endpoint is disabled in production environments.',
+      );
+    }
     this.simulatedConsumptionOverride = consumptionPercent;
     this.logger.warn(
       `[ReliabilityService] Error budget simulated consumption set to: ${consumptionPercent}%`,
@@ -356,8 +304,8 @@ export class ReliabilityService {
     if (totalCount === 0) {
       return {
         totalCount: 0,
-        averageRating: 5.0,
-        npsScore: 100,
+        averageRating: 0,
+        npsScore: 0,
         categoryCounts: {
           [FeedbackCategory.BUG]: 0,
           [FeedbackCategory.FEATURE_REQUEST]: 0,

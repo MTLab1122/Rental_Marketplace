@@ -11,6 +11,7 @@ class SecureStorageService {
   static const _keyRefreshToken = 'auth_refresh_token';
   static const _keyTenantType = 'user_tenant_type';
   static const _keyOnboardingDone = 'onboarding_completed';
+  static const _keyOnboardingSessionId = 'onboarding_session_token';
 
   Future<void> saveTokens({required String accessToken, required String refreshToken}) async {
     await _storage.write(key: _keyAccessToken, value: accessToken);
@@ -31,15 +32,20 @@ class SecureStorageService {
   }
 
   Future<void> saveTenantType(TenantType type) async {
-    final value = type == TenantType.student ? 'STUDENT' : 'FAMILY';
-    await _storage.write(key: _keyTenantType, value: value);
+    await _storage.write(key: _keyTenantType, value: type.apiValue);
   }
 
   Future<TenantType?> getTenantType() async {
     final value = await _storage.read(key: _keyTenantType);
-    if (value == 'STUDENT') return TenantType.student;
-    if (value == 'FAMILY') return TenantType.family;
-    return null;
+    return TenantTypeExt.fromApiValue(value);
+  }
+
+  Future<void> saveOnboardingSessionId(String sessionId) async {
+    await _storage.write(key: _keyOnboardingSessionId, value: sessionId);
+  }
+
+  Future<String?> getOnboardingSessionId() async {
+    return await _storage.read(key: _keyOnboardingSessionId);
   }
 
   Future<void> setOnboardingCompleted(bool completed) async {

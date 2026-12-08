@@ -21,7 +21,7 @@ extension AlertFrequencyExt on AlertFrequency {
   String get label {
     switch (this) {
       case AlertFrequency.instant:
-        return 'Instant ⚡';
+        return 'Instant';
       case AlertFrequency.daily:
         return 'Daily Digest';
       case AlertFrequency.weekly:

@@ -41,11 +41,10 @@ export default function AdminSeoPage() {
     setSitemapSuccessMsg(null);
     try {
       await triggerSitemapRegenerateAdmin();
-      setSitemapSuccessMsg('Sitemap pinged and verified successfully!');
+      setSitemapSuccessMsg('Sitemap pinged and verified successfully.');
       setTimeout(() => setSitemapSuccessMsg(null), 4000);
-    } catch {
-      setSitemapSuccessMsg('Sitemap request dispatched.');
-      setTimeout(() => setSitemapSuccessMsg(null), 4000);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to regenerate sitemap right now.');
     } finally {
       setRegeneratingSitemap(false);
     }
@@ -70,7 +69,7 @@ export default function AdminSeoPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-100 flex items-center gap-2">
-            <span>🌐</span> Technical SEO & Organic Discovery Console
+            Technical SEO & Organic Discovery Console
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             Search engine indexability, sitemap generation, locality programmatic hubs, and schema
@@ -85,7 +84,6 @@ export default function AdminSeoPage() {
             disabled={regeneratingSitemap}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-2"
           >
-            <span>🔄</span>
             <span>{regeneratingSitemap ? 'Regenerating...' : 'Regenerate / Ping Sitemap'}</span>
           </button>
         </div>
@@ -93,13 +91,16 @@ export default function AdminSeoPage() {
 
       {sitemapSuccessMsg && (
         <div className="p-4 bg-emerald-950/60 border border-emerald-500/50 rounded-lg text-emerald-300 text-xs font-bold">
-          ✓ {sitemapSuccessMsg}
+          {sitemapSuccessMsg}
         </div>
       )}
 
       {error && (
-        <div className="p-4 bg-red-950/60 border border-red-500/50 rounded-lg text-red-300 text-xs font-bold">
-          ✕ {error}
+        <div
+          role="alert"
+          className="p-4 bg-red-950/60 border border-red-500/50 rounded-lg text-red-300 text-xs font-bold"
+        >
+          {error}
         </div>
       )}
 
@@ -130,7 +131,7 @@ export default function AdminSeoPage() {
             Sitemap Health
           </div>
           <div className="text-2xl font-black text-emerald-400 flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span className="w-2.5 h-2.5  rounded-sm bg-emerald-400 animate-pulse"></span>
             <span>{healthData?.sitemapStatus || 'HEALTHY'}</span>
           </div>
           <div className="text-[11px] text-slate-500 truncate">
@@ -157,7 +158,7 @@ export default function AdminSeoPage() {
       {healthData?.alerts && healthData.alerts.length > 0 && (
         <div className="p-5 bg-amber-950/40 border border-amber-500/40 rounded-xl space-y-2">
           <div className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
-            <span>⚠️</span> Missing Metadata & Thin Content Warnings
+            Missing Metadata & Thin Content Warnings
           </div>
           <ul className="space-y-1 text-xs text-amber-200">
             {healthData.alerts.map((alert: string, idx: number) => (
@@ -174,7 +175,7 @@ export default function AdminSeoPage() {
       <div className="p-6 bg-slate-900 rounded-xl border border-slate-800 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-            <span>📍</span> Peshawar Locality Landing Pages Indexing Status
+            Peshawar Locality Landing Pages Indexing Status
           </h2>
           <span className="text-xs text-slate-400">
             {healthData?.localities?.length || 0} registered sectors
@@ -227,7 +228,7 @@ export default function AdminSeoPage() {
       <div className="p-6 bg-slate-900 rounded-xl border border-slate-800 space-y-6">
         <div>
           <h2 className="text-base font-bold text-slate-100 flex items-center gap-2">
-            <span>🔍</span> Google SERP & OpenGraph Preview Tool
+            Google SERP & OpenGraph Preview Tool
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Simulate how properties and locality hubs will appear in Google Search and
@@ -288,7 +289,7 @@ export default function AdminSeoPage() {
             </div>
             <div className="p-5 bg-white rounded-lg shadow-sm space-y-1 font-sans">
               <div className="text-xs text-slate-600 flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-peshawar-600 flex items-center justify-center text-[9px] text-white font-bold">
+                <span className="w-4 h-4 rounded-md bg-peshawar-600 flex items-center justify-center text-[9px] text-white font-bold">
                   RP
                 </span>
                 <span className="font-medium text-slate-800">RentPeshawar</span>

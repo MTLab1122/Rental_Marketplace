@@ -114,12 +114,14 @@ export default function TermsAndConditionsPage() {
 
       <section className="space-y-4 text-sm leading-relaxed text-navy-800">
         <h2 className="text-lg font-bold text-navy-950 border-l-4 border-emerald-600 pl-3">
-          7. Contact Information
+          7. Covered Categories &amp; Contact Information
         </h2>
         <p>
-          Legal inquiries, dispute escalations, or tenancy complaints may be submitted to:
+          These Terms apply across rentpeshawar.pk to landlords and all four supported renter
+          categories (Students, Families, Job holders/working professionals, and approved Short-stay
+          visitors within Peshawar). Legal inquiries or disputes may be submitted to:
           <br />
-          <strong>Legal Counsel & Marketplace Compliance</strong>
+          <strong>Marketplace Compliance — rentpeshawar.pk</strong>
           <br />
           Peshawar Rentals Secretariat, University Town, Peshawar, Khyber Pakhtunkhwa
           <br />
@@ -131,6 +133,11 @@ export default function TermsAndConditionsPage() {
             legal@rentpeshawar.pk
           </a>
         </p>
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-950">
+          <strong>Legal Review Notice:</strong> These platform terms require final sign-off from
+          licensed Pakistani legal counsel before enabling commercial production payments or binding
+          online leases.
+        </div>
       </section>
     </main>
   );

@@ -42,20 +42,20 @@ export default function RefundPolicyPage() {
         <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-1">
           <div className="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
             <CheckIcon className="w-4 h-4 text-emerald-600" />
-            <span>100% Escrow Return</span>
+            <span>Eligible Deposit Refund</span>
           </div>
           <p className="text-xs text-emerald-800">
-            Full refund of security deposit if property fails physical inspection audit.
+            Full refund eligibility when a property fails documented move-in inspection rules.
           </p>
         </div>
 
         <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-1">
           <div className="text-sm font-bold text-navy-950 flex items-center gap-1.5">
             <ScaleIcon className="w-4 h-4 text-navy-700" />
-            <span>3-5 Day Settlement</span>
+            <span>Tracked Settlement</span>
           </div>
           <p className="text-xs text-navy-700">
-            Instant Raast or direct IBAN bank transfers with zero platform handling deductions.
+            Processed via configured Raast or IBAN banking rails subject to bank clearing windows.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export default function RefundPolicyPage() {
             <span>Dispute Mediation</span>
           </div>
           <p className="text-xs text-amber-800">
-            7-day arbitration window compliant with KP Restriction of Rented Buildings Act.
+            Structured review workflow aligned with KP tenancy documentation practices.
           </p>
         </div>
       </div>
@@ -76,10 +76,9 @@ export default function RefundPolicyPage() {
           1. Security Deposits & Escrow Hold Protection
         </h2>
         <p>
-          Peshawar Rentals holds tenant security deposits in segregated escrow trust accounts.
-          Unlike traditional roadside brokers who demand non-refundable cash advances, your escrow
-          deposit is fully protected until physical possession of the rented property is officially
-          handed over.
+          Peshawar Rentals records tenant security deposits in segregated ledger accounts where
+          escrow or online booking payment rails are enabled, keeping funds tracked until agreed
+          handover terms are met.
         </p>
         <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm">
           <li>
@@ -129,8 +128,8 @@ export default function RefundPolicyPage() {
           3. Landlord Subscriptions & Listing Boost Fees
         </h2>
         <p>
-          Listing properties on Peshawar Rentals is 100% free forever for Starter landlords. For
-          optional Pro and Agency subscriptions, or featured search boosts:
+          Starter landlord tiers operate under current published platform pricing. For optional Pro,
+          Agency, or featured listing placements on rentpeshawar.pk:
         </p>
         <ul className="list-disc pl-5 space-y-2 text-xs sm:text-sm">
           <li>
@@ -157,16 +156,16 @@ export default function RefundPolicyPage() {
         </p>
         <div className="p-4 bg-navy-50 border border-navy-200 rounded-md space-y-2 text-xs">
           <div>
-            <strong>Raast Instant Payout:</strong> Settled within 2 to 4 business hours to the
-            linked Pakistani mobile number or IBAN.
+            <strong>Raast / Bank Settlement:</strong> Settled via configured local banking channels
+            according to bank clearing schedules.
           </div>
           <div>
-            <strong>Direct Inter-Bank Transfer:</strong> 2 to 3 business days depending on the
-            recipient commercial bank (e.g. Bank of Khyber, HBL, Meezan).
+            <strong>Inter-Bank Transfer (IBAN):</strong> Typically clears within 2 to 5 business
+            days depending on receiving bank processing.
           </div>
           <div>
-            <strong>Zero Processing Deductions:</strong> Peshawar Rentals charges PKR 0 in
-            cancellation handling fees for verified claims.
+            <strong>Published Deduction Rules:</strong> Eligible claims are refunded according to
+            applicable gateway and tax regulations without hidden fees.
           </div>
         </div>
       </section>
@@ -178,10 +177,14 @@ export default function RefundPolicyPage() {
         </h2>
         <p>
           If a landlord and tenant disagree over deposit deductions or cancellation terms, either
-          party may trigger an escrow dispute freeze through our portal. Our Peshawar Conciliation
-          Desk will review the digital lease agreement, timestamped photo evidence, and meter
-          readings to issue an enforceable resolution within 5 working days.
+          party may submit a formal dispute through the portal for mediation review based on lease
+          records, photo evidence, and utility documentation.
         </p>
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-950">
+          <strong>Legal &amp; Financial Review Notice:</strong> Final escrow bank custody terms and
+          payment gateway settlement SLAs require legal counsel and banking partner approval before
+          public financial launch.
+        </div>
         <div className="flex flex-wrap gap-4 pt-2">
           <Link
             href="/disputes"

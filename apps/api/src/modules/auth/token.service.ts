@@ -27,6 +27,19 @@ export class TokenService {
     private readonly auditService: AuditService,
   ) {}
 
+  private getJwtAccessSecret(): string {
+    const secret = this.configService.get<string>('JWT_ACCESS_SECRET');
+    if (
+      process.env['NODE_ENV'] === 'production' &&
+      (!secret || secret.includes('dev_jwt') || secret.length < 32)
+    ) {
+      throw new Error(
+        'SECURITY VIOLATION: Production JWT_ACCESS_SECRET must be at least 32 non-default characters.',
+      );
+    }
+    return secret || 'dev_jwt_access_secret_min_32_characters_long_12345';
+  }
+
   /**
    * Generates a short-lived Access Token (15m) and a rotating Refresh Token (30d).
    */
@@ -53,9 +66,7 @@ export class TokenService {
     const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m';
 
     const accessToken = this.jwtService.sign(payload, {
-      secret:
-        this.configService.get<string>('JWT_ACCESS_SECRET') ||
-        'dev_jwt_access_secret_min_32_characters_long_12345',
+      secret: this.getJwtAccessSecret(),
       expiresIn: accessExpiresIn as any,
     });
 
@@ -219,9 +230,7 @@ export class TokenService {
   verifyAccessToken(token: string): JwtPayload {
     try {
       return this.jwtService.verify<JwtPayload>(token, {
-        secret:
-          this.configService.get<string>('JWT_ACCESS_SECRET') ||
-          'dev_jwt_access_secret_min_32_characters_long_12345',
+        secret: this.getJwtAccessSecret(),
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired access token.');

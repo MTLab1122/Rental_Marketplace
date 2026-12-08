@@ -135,17 +135,45 @@ export default function PrivacyPolicyPage() {
 
       <section className="space-y-4 text-sm leading-relaxed text-navy-800">
         <h2 className="text-lg font-bold text-navy-950 border-l-4 border-emerald-600 pl-3">
-          7. Financial Privacy & Escrow Transparency
+          7. Category-Scoped Discovery & Onboarding Preferences
         </h2>
         <p>
-          Security deposit holds and rental transactions are conducted under strict escrow
-          oversight. Refund requests, cancellation settlements, and dispute resolutions are governed
-          by our{' '}
-          <Link href="/refund-policy" className="text-emerald-700 underline font-semibold">
-            Refund & Escrow Cancellation Policy
+          Peshawar Rentals (<strong>rentpeshawar.pk</strong>) collects strictly purpose-scoped
+          discovery inputs tailored to each renter category: <strong>Students</strong>,{' '}
+          <strong>Families</strong>, <strong>Job holders and working professionals</strong> (with
+          optional accommodation policy preferences where required), and{' '}
+          <strong>Short-stay guests</strong> (stay reason and dates). You can update or delete your
+          discovery preferences at any time from onboarding or via{' '}
+          <Link href="/data-deletion" className="text-emerald-700 underline font-semibold">
+            Data Deletion Requests
           </Link>
           .
         </p>
+      </section>
+
+      <section className="space-y-4 text-sm leading-relaxed text-navy-800">
+        <h2 className="text-lg font-bold text-navy-950 border-l-4 border-emerald-600 pl-3">
+          8. Payment Records & Security Safeguards
+        </h2>
+        <p>
+          Rental payments, receipts, and security deposit disputes are governed by our{' '}
+          <Link href="/refund-policy" className="text-emerald-700 underline font-semibold">
+            Refund &amp; Cancellation Policy
+          </Link>
+          . For privacy questions, contact{' '}
+          <a
+            href="mailto:privacy@rentpeshawar.pk"
+            className="text-emerald-700 underline font-semibold"
+          >
+            privacy@rentpeshawar.pk
+          </a>
+          .
+        </p>
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-950">
+          <strong>Legal Review Notice:</strong> Final regulatory classification and counsel sign-off
+          for Khyber Pakhtunkhwa privacy, tenancy escrow licensing, and data-controller filing must
+          be completed by qualified Pakistan legal counsel prior to public commercial launch.
+        </div>
       </section>
     </main>
   );

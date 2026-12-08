@@ -19,9 +19,20 @@ export class S3StorageAdapter implements MediaStorageService {
     this.endpoint = this.configService.get<string>('S3_ENDPOINT') || 'http://localhost:9000';
     this.bucket = this.configService.get<string>('S3_BUCKET') || 'peshawar-rental-media';
     this.region = this.configService.get<string>('S3_REGION') || 'us-east-1';
-    this.accessKeyId = this.configService.get<string>('S3_ACCESS_KEY_ID') || 'minioadmin';
-    this.secretAccessKey =
-      this.configService.get<string>('S3_SECRET_ACCESS_KEY') || 'minioadmin123';
+    const accessKey = this.configService.get<string>('S3_ACCESS_KEY_ID');
+    const secretKey = this.configService.get<string>('S3_SECRET_ACCESS_KEY');
+
+    if (
+      process.env['NODE_ENV'] === 'production' &&
+      (!accessKey || !secretKey || accessKey === 'minioadmin' || secretKey === 'minioadmin123')
+    ) {
+      throw new Error(
+        'SECURITY VIOLATION: Production S3 storage requires non-default S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY.',
+      );
+    }
+
+    this.accessKeyId = accessKey || 'minioadmin';
+    this.secretAccessKey = secretKey || 'minioadmin123';
   }
 
   private hmac(key: string | Buffer, string: string): Buffer {

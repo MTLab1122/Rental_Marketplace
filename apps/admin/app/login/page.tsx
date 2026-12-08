@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminLogin, setAuthToken, setupMfa, verifyMfa } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -91,9 +92,7 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md space-y-8 bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl">
         {/* Brand Header */}
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-950 border border-sky-800 text-3xl mb-4">
-            🏔️
-          </div>
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-950 border border-sky-800 text-3xl mb-4"></div>
           <h2 className="text-2xl font-extrabold text-white tracking-tight">Rental Peshawar</h2>
           <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-semibold">
             Administrative Operations & Moderation Console
@@ -118,7 +117,7 @@ export default function AdminLoginPage() {
               disabled={requiresMfa}
               value={emailOrPhone}
               onChange={(e) => setEmailOrPhone(e.target.value)}
-              placeholder="admin@rentalpeshawar.pk"
+              placeholder="admin@rentpeshawar.pk"
               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-sky-500 disabled:opacity-50"
             />
           </div>
@@ -185,68 +184,72 @@ export default function AdminLoginPage() {
       </div>
 
       {/* MFA Enrollment Modal */}
-      {showMfaSetup && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-bold text-lg text-white">Enroll RFC 6238 Authenticator</h3>
-            <p className="text-xs text-slate-400">
-              Scan the URI or enter the Base32 secret key in your Authenticator app:
-            </p>
-
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-              <span className="text-[10px] uppercase font-bold text-slate-500">Base32 Secret:</span>
-              <p className="font-mono text-sm text-sky-400 break-all select-all font-bold">
-                {mfaSecret}
+      <AdminModalPresence open={showMfaSetup}>
+        {showMfaSetup && (
+          <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="font-bold text-lg text-white">Enroll RFC 6238 Authenticator</h3>
+              <p className="text-xs text-slate-400">
+                Scan the URI or enter the Base32 secret key in your Authenticator app:
               </p>
-              {mfaUrl && (
-                <div className="pt-2 text-[10px] text-slate-500 break-all">
-                  <span>URI: </span>
-                  <span className="text-slate-400">{mfaUrl}</span>
+
+              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                <span className="text-[10px] uppercase font-bold text-slate-500">
+                  Base32 Secret:
+                </span>
+                <p className="font-mono text-sm text-sky-400 break-all select-all font-bold">
+                  {mfaSecret}
+                </p>
+                {mfaUrl && (
+                  <div className="pt-2 text-[10px] text-slate-500 break-all">
+                    <span>URI: </span>
+                    <span className="text-slate-400">{mfaUrl}</span>
+                  </div>
+                )}
+              </div>
+
+              {setupStatus ? (
+                <div className="bg-emerald-950 border border-emerald-800 text-emerald-400 text-xs p-3 rounded-lg text-center font-semibold">
+                  {setupStatus}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-300 block mb-1">
+                      Enter Generated 6-Digit Code to Confirm
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={setupCode}
+                      onChange={(e) => setSetupCode(e.target.value)}
+                      placeholder="123456"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-center font-mono font-bold text-sky-400 text-sm focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowMfaSetup(false)}
+                      className="px-4 py-2 text-sm text-slate-400 hover:text-white"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleVerifyMfaSetup}
+                      disabled={setupCode.length !== 6 || loading}
+                      className="px-4 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition"
+                    >
+                      {loading ? 'Verifying...' : 'Confirm & Enable MFA'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
-
-            {setupStatus ? (
-              <div className="bg-emerald-950 border border-emerald-800 text-emerald-400 text-xs p-3 rounded-lg text-center font-semibold">
-                {setupStatus}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Enter Generated 6-Digit Code to Confirm
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    value={setupCode}
-                    onChange={(e) => setSetupCode(e.target.value)}
-                    placeholder="123456"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-center font-mono font-bold text-sky-400 text-sm focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowMfaSetup(false)}
-                    className="px-4 py-2 text-sm text-slate-400 hover:text-white"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleVerifyMfaSetup}
-                    disabled={setupCode.length !== 6 || loading}
-                    className="px-4 py-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition"
-                  >
-                    {loading ? 'Verifying...' : 'Confirm & Enable MFA'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

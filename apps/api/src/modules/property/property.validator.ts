@@ -4,6 +4,8 @@ import {
   PropertyType,
   STUDENT_PROPERTY_TYPES,
   FAMILY_PROPERTY_TYPES,
+  JOB_HOLDER_PROPERTY_TYPES,
+  SHORT_STAY_PROPERTY_TYPES,
   ErrorCode,
 } from '@rental-peshawar/shared-types';
 import { isCoordinateWithinCityBoundary } from '@rental-peshawar/config';
@@ -18,6 +20,10 @@ export function validateEligibilityAndPropertyType(
     isAllowed = (STUDENT_PROPERTY_TYPES as readonly PropertyType[]).includes(propertyType);
   } else if (eligibility === PropertyEligibility.FAMILIES_ONLY) {
     isAllowed = (FAMILY_PROPERTY_TYPES as readonly PropertyType[]).includes(propertyType);
+  } else if (eligibility === PropertyEligibility.JOB_HOLDERS_ONLY) {
+    isAllowed = (JOB_HOLDER_PROPERTY_TYPES as readonly PropertyType[]).includes(propertyType);
+  } else if (eligibility === PropertyEligibility.SHORT_STAY_ONLY) {
+    isAllowed = (SHORT_STAY_PROPERTY_TYPES as readonly PropertyType[]).includes(propertyType);
   }
 
   if (!isAllowed) {

@@ -49,10 +49,6 @@ export class RecommendationService {
             postalCode: p.locality.postalCode,
           }
         : undefined,
-      coordinates: {
-        latitude: Number(p.latitude),
-        longitude: Number(p.longitude),
-      },
       isAvailable: p.isAvailable,
       isFeatured: p.isFeatured,
       viewCount: p.viewCount,
@@ -90,6 +86,10 @@ export class RecommendationService {
       requiredEligibility = PropertyEligibility.STUDENTS_ONLY;
     } else if (tenantType === TenantType.FAMILY) {
       requiredEligibility = PropertyEligibility.FAMILIES_ONLY;
+    } else if (tenantType === TenantType.JOB_HOLDER) {
+      requiredEligibility = PropertyEligibility.JOB_HOLDERS_ONLY;
+    } else if (tenantType === TenantType.SHORT_STAY) {
+      requiredEligibility = PropertyEligibility.SHORT_STAY_ONLY;
     }
 
     // 1. Collect user preference signals if userId is present

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { getAdminAuditLogs } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -38,7 +39,7 @@ export default function AuditLogsPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>📜</span> Immutable Audit Trail
+            Immutable Audit Trail
           </h1>
           <p className="text-sm text-slate-400">
             Cryptographic-quality activity tracking for all administrative overrides, verifications,
@@ -132,7 +133,7 @@ export default function AuditLogsPage() {
                         : 'System Global'}
                     </td>
                     <td className="px-6 py-4 font-mono text-xs text-slate-500">
-                      {log.ipAddress || '127.0.0.1'}
+                      {log.ipAddress || 'N/A'}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
@@ -177,77 +178,83 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Audit Log Inspection Modal */}
-      {selectedLog && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-lg text-white">Audit Event Details</h3>
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="text-slate-400 hover:text-white text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Action:</span>
-                <span className="font-mono text-sky-400 font-bold">{selectedLog.action}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Actor:</span>
-                <span className="text-white font-medium">
-                  {selectedLog.actor?.fullName} ({selectedLog.actor?.email})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Target Entity:</span>
-                <span className="font-mono text-slate-300">
-                  {selectedLog.entityType} ({selectedLog.entityId})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">IP Address:</span>
-                <span className="font-mono text-slate-400">{selectedLog.ipAddress}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">User Agent:</span>
-                <span className="text-slate-400 truncate max-w-xs">{selectedLog.userAgent}</span>
+      <AdminModalPresence open={!!selectedLog}>
+        {selectedLog && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 className="font-bold text-lg text-white">Audit Event Details</h3>
+                <button
+                  onClick={() => setSelectedLog(null)}
+                  className="text-slate-400 hover:text-white text-lg"
+                >
+                  Close
+                </button>
               </div>
 
-              {/* Before & After State */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                    Previous State
-                  </span>
-                  <pre className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono overflow-x-auto max-h-48">
-                    {selectedLog.oldValue ? JSON.stringify(selectedLog.oldValue, null, 2) : 'null'}
-                  </pre>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Action:</span>
+                  <span className="font-mono text-sky-400 font-bold">{selectedLog.action}</span>
                 </div>
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-sky-400 block mb-1">
-                    New State / Diff
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Actor:</span>
+                  <span className="text-white font-medium">
+                    {selectedLog.actor?.fullName} ({selectedLog.actor?.email})
                   </span>
-                  <pre className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-emerald-400 font-mono overflow-x-auto max-h-48">
-                    {selectedLog.newValue ? JSON.stringify(selectedLog.newValue, null, 2) : 'null'}
-                  </pre>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Target Entity:</span>
+                  <span className="font-mono text-slate-300">
+                    {selectedLog.entityType} ({selectedLog.entityId})
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">IP Address:</span>
+                  <span className="font-mono text-slate-400">{selectedLog.ipAddress}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">User Agent:</span>
+                  <span className="text-slate-400 truncate max-w-xs">{selectedLog.userAgent}</span>
+                </div>
+
+                {/* Before & After State */}
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      Previous State
+                    </span>
+                    <pre className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono overflow-x-auto max-h-48">
+                      {selectedLog.oldValue
+                        ? JSON.stringify(selectedLog.oldValue, null, 2)
+                        : 'null'}
+                    </pre>
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-sky-400 block mb-1">
+                      New State / Diff
+                    </span>
+                    <pre className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-emerald-400 font-mono overflow-x-auto max-h-48">
+                      {selectedLog.newValue
+                        ? JSON.stringify(selectedLog.newValue, null, 2)
+                        : 'null'}
+                    </pre>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="pt-4 flex justify-end">
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
-              >
-                Close
-              </button>
+              <div className="pt-4 flex justify-end">
+                <button
+                  onClick={() => setSelectedLog(null)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

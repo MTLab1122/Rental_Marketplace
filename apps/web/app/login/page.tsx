@@ -5,15 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth-context';
 import { loginUser } from '../../lib/api';
-import { DEMO_USERS } from '../../lib/mock-data';
-import {
-  StudentIcon,
-  FamilyIcon,
-  ShieldCheckIcon,
-  GoogleIcon,
-  LightningIcon,
-} from '../../components/Icons';
-import { TenantType } from '@rental-peshawar/shared-types';
+import { GoogleIcon } from '../../components/Icons';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,59 +28,22 @@ export default function LoginPage() {
         router.push('/profile');
         return;
       }
-    } catch {
-      // If API server is in local mock mode or unreachable, log in with entered credentials
-      const fallbackUser = {
-        id: 'usr-' + Math.random().toString(36).substring(2, 9),
-        fullName:
-          (emailOrPhone.includes('@') ? emailOrPhone.split('@')[0] : '') || 'Peshawar Resident',
-        email: emailOrPhone.includes('@') ? emailOrPhone : 'resident@peshawar.pk',
-        phoneNumber: !emailOrPhone.includes('@') ? emailOrPhone : '+92 300 1234567',
-        roles: ['TENANT'],
-        tenantType: TenantType.STUDENT,
-      };
-      login('mock-jwt-token-' + Date.now(), fallbackUser);
-      router.push('/profile');
-      return;
+      setError('Invalid credentials or unable to verify your account.');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to sign in right now. Please verify your email or phone number and password.',
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDemoLogin = (type: 'student' | 'family' | 'landlord') => {
-    const demo = DEMO_USERS[type];
-    const userRole = type === 'landlord' ? ['LANDLORD'] : ['TENANT'];
-    const tenantTypeValue = type === 'student' ? TenantType.STUDENT : TenantType.FAMILY;
-
-    login('demo-jwt-token-' + type, {
-      id: demo.id,
-      fullName: demo.fullName,
-      email: demo.email,
-      phoneNumber: demo.phoneNumber,
-      roles: userRole,
-      tenantType: tenantTypeValue,
-    });
-
-    if (type === 'landlord') {
-      router.push('/for-landlords');
-    } else {
-      router.push('/profile');
-    }
-  };
-
-  const handleGoogleLogin = () => {
-    setLoading(true);
-    setTimeout(() => {
-      login('google-jwt-token-' + Date.now(), {
-        id: 'usr-google-verified',
-        fullName: 'Muhammad Usman (Google Verified)',
-        email: 'usman.peshawar@gmail.com',
-        phoneNumber: '+92 301 9876543',
-        roles: ['TENANT'],
-        tenantType: TenantType.STUDENT,
-      });
-      router.push('/profile');
-    }, 400);
+  const handleOAuthUnavailable = () => {
+    setError(
+      'Google Single Sign-On requires configured OAuth credentials in production. Please sign in with your registered email or phone number below.',
+    );
   };
 
   return (
@@ -107,85 +62,31 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-200">
+          <div
+            role="alert"
+            className="bg-red-50 text-red-700 text-xs p-3 rounded-lg border border-red-200"
+          >
             {error}
           </div>
         )}
 
-        {/* Google One-Tap / OAuth Sign-In */}
+        {/* OAuth Status */}
         <div>
           <button
             type="button"
-            onClick={handleGoogleLogin}
+            onClick={handleOAuthUnavailable}
             disabled={loading}
             className="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-navy-200 hover:border-navy-300 text-navy-800 rounded-lg text-xs font-bold transition flex items-center justify-center gap-3 shadow-2xs focus-visible:ring-2 focus-visible:ring-peshawar-500"
           >
             <GoogleIcon className="w-4 h-4 shrink-0" />
-            <span>Continue with Google</span>
+            <span>Continue with Google (SSO Not Configured)</span>
           </button>
-        </div>
-
-        {/* 1. Quick One-Click Demo Logins */}
-        <div className="bg-navy-50/70 p-4 rounded-xl border border-navy-200 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black uppercase tracking-wider text-navy-800 flex items-center gap-1.5">
-              <LightningIcon className="w-3.5 h-3.5 text-peshawar-600" />
-              <span>Instant 1-Click Demo Sign-In</span>
-            </span>
-            <span className="text-[10px] font-bold text-peshawar-700 bg-emerald-100 px-2 py-0.5 rounded">
-              Ready to Test
-            </span>
-          </div>
-          <p className="text-[11px] text-navy-600">
-            Select a verified persona to explore the complete authenticated portal immediately:
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('student')}
-              className="p-2.5 bg-white hover:bg-emerald-50 rounded-lg border border-emerald-200 text-left transition shadow-2xs group"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                <StudentIcon className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Student</span>
-              </div>
-              <div className="text-[11px] font-semibold text-navy-900 mt-1">Ahmad Khan</div>
-              <div className="text-[9px] text-navy-500 truncate">UET Peshawar</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('family')}
-              className="p-2.5 bg-white hover:bg-blue-50 rounded-lg border border-blue-200 text-left transition shadow-2xs group"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-blue-800">
-                <FamilyIcon className="w-3.5 h-3.5 text-blue-600" />
-                <span>Family</span>
-              </div>
-              <div className="text-[11px] font-semibold text-navy-900 mt-1">Dr. Tariq</div>
-              <div className="text-[9px] text-navy-500 truncate">Hayatabad Phase 3</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoLogin('landlord')}
-              className="p-2.5 bg-white hover:bg-amber-50 rounded-lg border border-amber-200 text-left transition shadow-2xs group"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800">
-                <ShieldCheckIcon className="w-3.5 h-3.5 text-amber-600" />
-                <span>Landlord</span>
-              </div>
-              <div className="text-[11px] font-semibold text-navy-900 mt-1">Haji Younas</div>
-              <div className="text-[9px] text-navy-500 truncate">Warsak Road Portions</div>
-            </button>
-          </div>
         </div>
 
         <div className="relative flex items-center justify-center">
           <div className="border-t border-navy-200 w-full"></div>
           <span className="bg-white px-3 text-[11px] font-bold text-navy-400 uppercase tracking-wider absolute">
-            Or Sign In With Email / Phone
+            Sign In With Email / Phone
           </span>
         </div>
 
@@ -201,11 +102,17 @@ export default function LoginPage() {
             aria-hidden="true"
           />
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+            <label
+              htmlFor="login-identifier"
+              className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+            >
               Email Address or Phone Number
             </label>
             <input
+              id="login-identifier"
+              name="emailOrPhone"
               type="text"
+              autoComplete="username"
               required
               value={emailOrPhone}
               onChange={(e) => setEmailOrPhone(e.target.value)}
@@ -216,7 +123,10 @@ export default function LoginPage() {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider">
+              <label
+                htmlFor="login-password"
+                className="block text-xs font-bold text-navy-700 uppercase tracking-wider"
+              >
                 Password
               </label>
               <Link
@@ -227,7 +137,10 @@ export default function LoginPage() {
               </Link>
             </div>
             <input
+              id="login-password"
+              name="password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}

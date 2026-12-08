@@ -19,7 +19,7 @@ export default function RecommendationFeed({
   title = 'Recommended For You',
   limit = 6,
 }: RecommendationFeedProps) {
-  const { token, user } = useAuth();
+  const { token, tenantType, user } = useAuth();
   const [recommendations, setRecommendations] = useState<RecommendationItemDto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,8 +27,9 @@ export default function RecommendationFeed({
     async function loadFeed() {
       setLoading(true);
       try {
+        const effectiveTenantType = tenantType || user?.tenantType;
         const query: Record<string, any> = { limit };
-        if (user?.tenantType) query['tenantType'] = user.tenantType;
+        if (effectiveTenantType) query['tenantType'] = effectiveTenantType;
 
         const res = await getForYouRecommendations(query, token || undefined);
         const items = Array.isArray(res) ? res : res?.items || [];
@@ -54,18 +55,15 @@ export default function RecommendationFeed({
     }
 
     loadFeed();
-  }, [token, user?.tenantType, limit]);
+  }, [token, tenantType, user?.tenantType, limit]);
 
   if (loading) {
     return (
       <div className="py-6 space-y-4">
-        <div className="h-6 bg-navy-100 rounded w-48 animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="motion-skeleton h-6 rounded w-48" />
+        <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-64 bg-navy-50 rounded-m3-md border border-navy-100 animate-pulse"
-            />
+            <div key={n} className="motion-skeleton h-64 rounded-m3-md border border-navy-100" />
           ))}
         </div>
       </div>
@@ -89,7 +87,7 @@ export default function RecommendationFeed({
   };
 
   return (
-    <section className="py-6 space-y-4">
+    <section className="py-6 space-y-4" data-motion-reveal>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-black text-navy-950 flex items-center gap-2">{title}</h2>
@@ -99,26 +97,28 @@ export default function RecommendationFeed({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {recommendations.map((item, idx) => {
           const prop = item.property;
-          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.jpg';
+          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.svg';
           const rentFormatted = Number(prop.monthlyRentPkr).toLocaleString('en-PK');
 
           return (
             <div
               key={prop.id}
-              className="bg-white rounded-m3-lg border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="motion-card bg-white rounded-m3-lg border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
-                {/* Image & Reason Pill */}
+                {/* Image & Reason Tag */}
                 <div className="relative aspect-[16/10] bg-navy-100 overflow-hidden">
-                  <img src={imageUrl} alt={prop.title} className="w-full h-full object-cover" />
-                  <div className="absolute top-2 left-2 bg-navy-950/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
-                    {item.reasonLabel}
-                  </div>
-                  <div className="absolute bottom-2 right-2 bg-peshawar-700 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-xs">
-                    {item.score}% Match
+                  <img
+                    src={imageUrl}
+                    alt={prop.title}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-2 left-2 bg-navy-950/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
+                    {(item.reasons && item.reasons[0]) || item.reasonLabel}
                   </div>
                 </div>
 

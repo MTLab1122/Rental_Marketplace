@@ -90,7 +90,7 @@ export function generatePropertySchema(property: PropertySummaryDto): Record<str
   const images =
     property.images && property.images.length > 0
       ? property.images.map((img) => (typeof img === 'string' ? img : img.url))
-      : [`${SITE_URL}/images/placeholder-property.jpg`];
+      : [`${SITE_URL}/placeholder-property.svg`];
 
   const rentValue = property.monthlyRentPkr || (property as any).rentAmount || 0;
   const lat = property.coordinates?.latitude || (property as any).latitude;

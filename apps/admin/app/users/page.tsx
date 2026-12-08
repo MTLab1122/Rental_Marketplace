@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import {
   getAdminUsers,
   suspendUser,
@@ -181,7 +182,7 @@ export default function UserManagementPage() {
                               key={r}
                               className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                 r === 'SUPER_ADMIN'
-                                  ? 'bg-purple-950 text-purple-400 border border-purple-800'
+                                  ? 'bg-amber-950 text-amber-300 border border-amber-700'
                                   : r === 'ADMIN'
                                     ? 'bg-sky-950 text-sky-400 border border-sky-800'
                                     : r === 'LANDLORD'
@@ -209,7 +210,7 @@ export default function UserManagementPage() {
 
                       <td className="py-3.5 px-4">
                         {u.isMfaEnabled ? (
-                          <span className="text-emerald-400 font-bold">✓ Active</span>
+                          <span className="text-emerald-400 font-bold">Active</span>
                         ) : (
                           <span className="text-slate-500">Off</span>
                         )}
@@ -257,85 +258,89 @@ export default function UserManagementPage() {
       </div>
 
       {/* Suspend Reason Dialog */}
-      {suspendTargetId && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-slate-100">Suspend User Account</h3>
-            <p className="text-xs text-slate-400">
-              Suspended users will immediately have all active sessions revoked and will be barred
-              from signing in.
-            </p>
+      <AdminModalPresence open={!!suspendTargetId}>
+        {suspendTargetId && (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="text-lg font-bold text-slate-100">Suspend User Account</h3>
+              <p className="text-xs text-slate-400">
+                Suspended users will immediately have all active sessions revoked and will be barred
+                from signing in.
+              </p>
 
-            <textarea
-              value={suspendReason}
-              onChange={(e) => setSuspendReason(e.target.value)}
-              placeholder="e.g. Repeated scam reports, abusive behavior, or suspicious identity documents."
-              rows={3}
-              className="w-full rounded-lg bg-slate-800 border border-slate-700 p-3 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
-            />
+              <textarea
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                placeholder="e.g. Repeated scam reports, abusive behavior, or suspicious identity documents."
+                rows={3}
+                className="w-full rounded-lg bg-slate-800 border border-slate-700 p-3 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
+              />
 
-            <div className="flex justify-end space-x-3 pt-2">
-              <button
-                onClick={() => {
-                  setSuspendTargetId(null);
-                  setSuspendReason('');
-                }}
-                className="px-4 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={actionLoading || !suspendReason.trim()}
-                onClick={handleConfirmSuspend}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {actionLoading ? 'Suspending...' : 'Confirm Suspend'}
-              </button>
+              <div className="flex justify-end space-x-3 pt-2">
+                <button
+                  onClick={() => {
+                    setSuspendTargetId(null);
+                    setSuspendReason('');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={actionLoading || !suspendReason.trim()}
+                  onClick={handleConfirmSuspend}
+                  className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  {actionLoading ? 'Suspending...' : 'Confirm Suspend'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
 
       {/* Role Change Dialog */}
-      {roleTargetId && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
-            <h3 className="text-lg font-bold text-slate-100">Change User Role</h3>
-            <p className="text-xs text-slate-400">
-              Requires SUPER_ADMIN authority. Existing user sessions will be refreshed.
-            </p>
+      <AdminModalPresence open={!!roleTargetId}>
+        {roleTargetId && (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
+              <h3 className="text-lg font-bold text-slate-100">Change User Role</h3>
+              <p className="text-xs text-slate-400">
+                Requires SUPER_ADMIN authority. Existing user sessions will be refreshed.
+              </p>
 
-            <select
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-100"
-            >
-              <option value="TENANT">TENANT</option>
-              <option value="LANDLORD">LANDLORD</option>
-              <option value="SUPPORT">SUPPORT</option>
-              <option value="MODERATOR">MODERATOR</option>
-              <option value="ADMIN">ADMIN</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-            </select>
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-100"
+              >
+                <option value="TENANT">TENANT</option>
+                <option value="LANDLORD">LANDLORD</option>
+                <option value="SUPPORT">SUPPORT</option>
+                <option value="MODERATOR">MODERATOR</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+              </select>
 
-            <div className="flex justify-end space-x-3 pt-2">
-              <button
-                onClick={() => setRoleTargetId(null)}
-                className="px-4 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                disabled={actionLoading}
-                onClick={handleConfirmRoleChange}
-                className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white"
-              >
-                {actionLoading ? 'Updating...' : 'Update Role'}
-              </button>
+              <div className="flex justify-end space-x-3 pt-2">
+                <button
+                  onClick={() => setRoleTargetId(null)}
+                  className="px-4 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={actionLoading}
+                  onClick={handleConfirmRoleChange}
+                  className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white"
+                >
+                  {actionLoading ? 'Updating...' : 'Update Role'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

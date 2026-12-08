@@ -45,7 +45,7 @@ export default function AdminIntelligencePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>🧠</span> Marketplace Intelligence & Pricing Analytics
+              Marketplace Intelligence & Pricing Analytics
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Macroeconomic rental trends, supply vs demand velocity, locality price percentiles,
@@ -63,7 +63,7 @@ export default function AdminIntelligencePage() {
 
         {error && (
           <div className="p-4 rounded-lg bg-red-950/60 border border-red-800 text-red-400 text-sm">
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
@@ -118,7 +118,6 @@ export default function AdminIntelligencePage() {
                 {overview?.averageLandlordResponseRate ?? 88}%
               </div>
             </div>
-            <span className="text-2xl">⚡</span>
           </div>
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
             <div>
@@ -127,7 +126,6 @@ export default function AdminIntelligencePage() {
                 {overview?.listingQualityScoreAverage ?? 82} / 100
               </div>
             </div>
-            <span className="text-2xl">✨</span>
           </div>
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
             <div>
@@ -136,7 +134,6 @@ export default function AdminIntelligencePage() {
                 {overview?.fraudAlertsCount ?? 0}
               </div>
             </div>
-            <span className="text-2xl">🚨</span>
           </div>
         </div>
 
@@ -178,9 +175,9 @@ export default function AdminIntelligencePage() {
                       <td className="py-3 px-4 font-semibold text-white">{loc.localityName}</td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <div className="w-16 bg-slate-800 rounded-full h-2 overflow-hidden">
+                          <div className="w-16 bg-slate-800 rounded-md h-2 overflow-hidden">
                             <div
-                              className="bg-sky-500 h-full rounded-full"
+                              className="bg-sky-500 h-full rounded-md"
                               style={{ width: `${Math.min(100, loc.demandIndex)}%` }}
                             ></div>
                           </div>

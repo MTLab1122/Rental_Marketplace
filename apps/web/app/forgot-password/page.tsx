@@ -7,15 +7,29 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate reset request to backend
-    setTimeout(() => {
+    setError(null);
+    try {
+      const res = await fetch('/api/v1/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(json?.error?.message || json?.message || 'Unable to process recovery request.');
+        return;
+      }
       setSubmitted(true);
+    } catch {
+      setError('Network error while requesting password recovery.');
+    } finally {
       setLoading(false);
-    }, 800);
+    }
   };
 
   return (
@@ -44,6 +58,14 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 text-red-700 text-xs p-3 rounded-m3-sm"
+              >
+                {error}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
                 Email Address

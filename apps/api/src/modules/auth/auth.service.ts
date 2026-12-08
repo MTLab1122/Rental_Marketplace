@@ -67,7 +67,7 @@ export class AuthService {
     // Strict non-negotiable rule: Tenants must specify eligibility type
     if (dto.role === UserRole.TENANT && !dto.tenantType) {
       throw new BadRequestException(
-        'Tenant registration requires tenantType: either STUDENT or FAMILY.',
+        'Tenant registration requires tenantType: STUDENT, FAMILY, JOB_HOLDER, or SHORT_STAY.',
       );
     }
 

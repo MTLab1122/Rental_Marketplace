@@ -102,8 +102,8 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     Text(
                       isStudent
-                          ? '🎓 Student Mode Active'
-                          : '👨‍👩‍👧 Family Mode Active',
+                          ? 'Student Mode Active'
+                          : 'Family Mode Active',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -232,7 +232,7 @@ class ProfileScreen extends ConsumerWidget {
           _buildListTile(
             icon: Icons.phone_in_talk_outlined,
             title: 'Peshawar Helpline & Support',
-            subtitle: 'support@rentalpeshawar.pk',
+            subtitle: 'support@rentpeshawar.pk',
             onTap: () {},
           ),
 

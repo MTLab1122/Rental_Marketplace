@@ -3,7 +3,7 @@ import 'package:rental_peshawar_mobile/core/models/property_model.dart';
 import 'package:rental_peshawar_mobile/core/models/user_model.dart';
 
 void main() {
-  group('Non-Negotiable Student vs Family Segregation Rules', () {
+  group('Non-Negotiable Four-Category Eligibility Segregation Rules', () {
     final studentListing = PropertyModel(
       id: 'p-student-1',
       title: 'University Town Student Hostel Single Room',
@@ -34,51 +34,91 @@ void main() {
       longitude: 71.4332,
     );
 
-    final mixedInventory = [studentListing, familyListing];
+    final jobHolderListing = PropertyModel(
+      id: 'p-job-1',
+      title: 'Saddar Cantt Executive Single Room',
+      slug: 'saddar-cantt-executive-room',
+      eligibility: PropertyEligibility.jobHoldersOnly,
+      propertyType: PropertyType.singleRoom,
+      monthlyRentPkr: 24000,
+      securityDepositPkr: 24000,
+      bedrooms: 1,
+      bathrooms: 1,
+      localityName: 'Peshawar Cantt',
+      latitude: 34.0086,
+      longitude: 71.5583,
+    );
 
-    test('Student mode filter rejects all family listings with zero crossover',
-        () {
-      const currentMode = TenantType.student;
-      final expectedEligibility = currentMode == TenantType.student
-          ? PropertyEligibility.studentsOnly
-          : PropertyEligibility.familiesOnly;
+    final shortStayListing = PropertyModel(
+      id: 'p-short-1',
+      title: 'Hospital Corridor Short Stay Suite',
+      slug: 'hospital-corridor-short-stay-suite',
+      eligibility: PropertyEligibility.shortStayOnly,
+      propertyType: PropertyType.apartment,
+      monthlyRentPkr: 90000,
+      securityDepositPkr: 5000,
+      bedrooms: 2,
+      bathrooms: 1,
+      localityName: 'Hayatabad',
+      latitude: 33.9875,
+      longitude: 71.4332,
+    );
 
+    final mixedInventory = [
+      studentListing,
+      familyListing,
+      jobHolderListing,
+      shortStayListing,
+    ];
+
+    PropertyEligibility expectedFor(TenantType mode) {
+      switch (mode) {
+        case TenantType.student:
+          return PropertyEligibility.studentsOnly;
+        case TenantType.family:
+          return PropertyEligibility.familiesOnly;
+        case TenantType.jobHolder:
+          return PropertyEligibility.jobHoldersOnly;
+        case TenantType.shortStay:
+          return PropertyEligibility.shortStayOnly;
+      }
+    }
+
+    test('Student mode rejects family, job-holder, and short-stay listings', () {
       final studentFeed = mixedInventory
-          .where((p) => p.eligibility == expectedEligibility)
+          .where((p) => p.eligibility == expectedFor(TenantType.student))
           .toList();
 
       expect(studentFeed.length, 1);
       expect(studentFeed.first.id, 'p-student-1');
-      expect(studentFeed.first.eligibility, PropertyEligibility.studentsOnly);
-      expect(
-          studentFeed
-              .any((p) => p.eligibility == PropertyEligibility.familiesOnly),
-          isFalse);
     });
 
-    test('Family mode filter rejects all student listings with zero crossover',
-        () {
-      const currentMode = TenantType.family;
-      final expectedEligibility = currentMode == TenantType.student
-          ? PropertyEligibility.studentsOnly
-          : PropertyEligibility.familiesOnly;
-
+    test('Family mode rejects student, job-holder, and short-stay listings', () {
       final familyFeed = mixedInventory
-          .where((p) => p.eligibility == expectedEligibility)
+          .where((p) => p.eligibility == expectedFor(TenantType.family))
           .toList();
 
       expect(familyFeed.length, 1);
       expect(familyFeed.first.id, 'p-family-1');
-      expect(familyFeed.first.eligibility, PropertyEligibility.familiesOnly);
-      expect(
-          familyFeed
-              .any((p) => p.eligibility == PropertyEligibility.studentsOnly),
-          isFalse);
     });
 
-    test('Property label returns expected text for students and families', () {
+    test('Job-holder and short-stay modes isolate strictly', () {
+      final proFeed = mixedInventory
+          .where((p) => p.eligibility == expectedFor(TenantType.jobHolder))
+          .toList();
+      final shortStayFeed = mixedInventory
+          .where((p) => p.eligibility == expectedFor(TenantType.shortStay))
+          .toList();
+
+      expect(proFeed.single.id, 'p-job-1');
+      expect(shortStayFeed.single.id, 'p-short-1');
+    });
+
+    test('Property labels match all four renter categories', () {
       expect(studentListing.eligibilityLabel, 'Students Only');
       expect(familyListing.eligibilityLabel, 'Families Only');
+      expect(jobHolderListing.eligibilityLabel, 'Working Professionals');
+      expect(shortStayListing.eligibilityLabel, 'Short Stay Eligible');
     });
   });
 }

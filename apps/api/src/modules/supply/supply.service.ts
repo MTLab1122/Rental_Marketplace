@@ -16,7 +16,8 @@ export class SupplyService {
    */
   async inviteLandlord(dto: InviteLandlordDto, inviterId?: string) {
     const inviteCode = `LL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-    const inviteUrl = `https://rentalpeshawar.pk/landlord/onboard?ref=${inviteCode}`;
+    const webBase = (process.env['WEB_URL'] || 'https://rentpeshawar.pk').replace(/\/$/, '');
+    const inviteUrl = `${webBase}/landlord/onboard?ref=${inviteCode}`;
 
     // Store in SystemSettings or AuditLog for permanent tracking
     await this.prisma.auditLog.create({
@@ -59,7 +60,8 @@ export class SupplyService {
     }
 
     const referralCode = `PEW-${user.id.slice(0, 8).toUpperCase()}`;
-    const referralUrl = `https://rentalpeshawar.pk/landlord/onboard?ref=${referralCode}`;
+    const webBase = (process.env['WEB_URL'] || 'https://rentpeshawar.pk').replace(/\/$/, '');
+    const referralUrl = `${webBase}/landlord/onboard?ref=${referralCode}`;
 
     // Count referrals signed up with this code
     const referralCount = await this.prisma.auditLog.count({

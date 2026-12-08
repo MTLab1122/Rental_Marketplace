@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import AdminModalPresence from '../../components/AdminModalPresence';
 import Link from 'next/link';
 import { getAdminUsers, suspendUser, unsuspendUser } from '../../lib/api';
 
@@ -79,7 +80,7 @@ export default function LandlordsManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>🔑</span> Landlord Management
+            Landlord Management
           </h1>
           <p className="text-sm text-slate-400">
             Verify CNIC credentials, monitor listings inventory, and regulate landlord
@@ -216,11 +217,11 @@ export default function LandlordsManagementPage() {
                       </td>
                       <td className="px-6 py-4">
                         {isVerified ? (
-                          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
-                            ✓ Verified CNIC
+                          <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-950 text-emerald-400 border border-emerald-800">
+                            Verified CNIC
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-950 text-amber-400 border border-amber-800">
+                          <span className="px-2.5 py-1 text-xs font-semibold rounded-md bg-amber-950 text-amber-400 border border-amber-800">
                             Unverified
                           </span>
                         )}
@@ -281,123 +282,128 @@ export default function LandlordsManagementPage() {
       </div>
 
       {/* Landlord Details Modal */}
-      {selectedLandlord && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-lg text-white">Landlord Profile Details</h3>
-              <button
-                onClick={() => setSelectedLandlord(null)}
-                className="text-slate-400 hover:text-white text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Full Name:</span>
-                <span className="font-medium text-white">{selectedLandlord.fullName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Email:</span>
-                <span className="text-slate-200">{selectedLandlord.email}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Primary Phone:</span>
-                <span className="text-slate-200">{selectedLandlord.phone}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">CNIC Number:</span>
-                <span className="font-mono text-white">
-                  {selectedLandlord.landlordProfile?.cnicNumber ||
-                    selectedLandlord.cnic ||
-                    'Not submitted'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">WhatsApp Contact:</span>
-                <span className="text-slate-200">
-                  {selectedLandlord.landlordProfile?.whatsappNumber || selectedLandlord.phone}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Verification Status:</span>
-                <span
-                  className={
-                    selectedLandlord.isCnicVerified || selectedLandlord.landlordProfile?.isVerified
-                      ? 'text-emerald-400 font-semibold'
-                      : 'text-amber-400 font-semibold'
-                  }
+      <AdminModalPresence open={!!selectedLandlord}>
+        {selectedLandlord && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4">
+              <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 className="font-bold text-lg text-white">Landlord Profile Details</h3>
+                <button
+                  onClick={() => setSelectedLandlord(null)}
+                  className="text-slate-400 hover:text-white text-lg"
                 >
-                  {selectedLandlord.isCnicVerified || selectedLandlord.landlordProfile?.isVerified
-                    ? 'VERIFIED'
-                    : 'UNVERIFIED'}
-                </span>
+                  Close
+                </button>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Account Status:</span>
-                <span
-                  className={
-                    selectedLandlord.isSuspended
-                      ? 'text-red-400 font-semibold'
-                      : 'text-emerald-400 font-semibold'
-                  }
-                >
-                  {selectedLandlord.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
-                </span>
-              </div>
-            </div>
 
-            <div className="pt-4 flex justify-between items-center">
-              <Link href="/verifications" className="text-xs text-sky-400 hover:underline">
-                Inspect pending documents in queue →
-              </Link>
-              <button
-                onClick={() => setSelectedLandlord(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
-              >
-                Close
-              </button>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Full Name:</span>
+                  <span className="font-medium text-white">{selectedLandlord.fullName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Email:</span>
+                  <span className="text-slate-200">{selectedLandlord.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Primary Phone:</span>
+                  <span className="text-slate-200">{selectedLandlord.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">CNIC Number:</span>
+                  <span className="font-mono text-white">
+                    {selectedLandlord.landlordProfile?.cnicNumber ||
+                      selectedLandlord.cnic ||
+                      'Not submitted'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">WhatsApp Contact:</span>
+                  <span className="text-slate-200">
+                    {selectedLandlord.landlordProfile?.whatsappNumber || selectedLandlord.phone}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Verification Status:</span>
+                  <span
+                    className={
+                      selectedLandlord.isCnicVerified ||
+                      selectedLandlord.landlordProfile?.isVerified
+                        ? 'text-emerald-400 font-semibold'
+                        : 'text-amber-400 font-semibold'
+                    }
+                  >
+                    {selectedLandlord.isCnicVerified || selectedLandlord.landlordProfile?.isVerified
+                      ? 'VERIFIED'
+                      : 'UNVERIFIED'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Account Status:</span>
+                  <span
+                    className={
+                      selectedLandlord.isSuspended
+                        ? 'text-red-400 font-semibold'
+                        : 'text-emerald-400 font-semibold'
+                    }
+                  >
+                    {selectedLandlord.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-4 flex justify-between items-center">
+                <Link href="/verifications" className="text-xs text-sky-400 hover:underline">
+                  Inspect pending documents in queue →
+                </Link>
+                <button
+                  onClick={() => setSelectedLandlord(null)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-sm"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
 
       {/* Suspend Confirmation Modal */}
-      {suspendTargetId && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-bold text-lg text-white">Suspend Landlord</h3>
-            <p className="text-sm text-slate-400">
-              Suspending this landlord immediately revokes active sessions and hides all their
-              published listings from search discovery across Peshawar.
-            </p>
-            <textarea
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-red-500"
-              rows={3}
-              placeholder="e.g. Fraudulent listing, invalid CNIC, severe tenant complaint..."
-              value={suspendReason}
-              onChange={(e) => setSuspendReason(e.target.value)}
-            />
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setSuspendTargetId(null)}
-                className="px-4 py-2 text-sm text-slate-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmSuspend}
-                disabled={actionLoading || !suspendReason.trim()}
-                className="px-4 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition"
-              >
-                {actionLoading ? 'Suspending...' : 'Confirm Suspension'}
-              </button>
+      <AdminModalPresence open={!!suspendTargetId}>
+        {suspendTargetId && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="font-bold text-lg text-white">Suspend Landlord</h3>
+              <p className="text-sm text-slate-400">
+                Suspending this landlord immediately revokes active sessions and hides all their
+                published listings from search discovery across Peshawar.
+              </p>
+              <textarea
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-red-500"
+                rows={3}
+                placeholder="e.g. Fraudulent listing, invalid CNIC, severe tenant complaint..."
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+              />
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  onClick={() => setSuspendTargetId(null)}
+                  className="px-4 py-2 text-sm text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirmSuspend}
+                  disabled={actionLoading || !suspendReason.trim()}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition"
+                >
+                  {actionLoading ? 'Suspending...' : 'Confirm Suspension'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

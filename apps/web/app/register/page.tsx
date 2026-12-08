@@ -48,37 +48,22 @@ export default function RegisterPage() {
         router.push('/profile');
         return;
       }
-    } catch {
-      // Local fallback session
-      const newUser = {
-        id: 'usr-' + Math.random().toString(36).substring(2, 9),
-        fullName: fullName.trim() || 'New Peshawar Resident',
-        email: email.trim() || 'resident@peshawar.pk',
-        phoneNumber: phoneNumber.trim() || '+92 300 1234567',
-        roles: ['TENANT'],
-        tenantType,
-      };
-      login('mock-jwt-token-' + Date.now(), newUser);
-      router.push('/profile');
-      return;
+      setError('Unable to complete registration. Please check your details.');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Registration service is currently unavailable. Please try again shortly.',
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoogleSignup = () => {
-    setLoading(true);
-    setTimeout(() => {
-      login('google-jwt-token-' + Date.now(), {
-        id: 'usr-google-new',
-        fullName: 'New Peshawar Resident (Google)',
-        email: 'resident.google@gmail.com',
-        phoneNumber: '+92 300 0000000',
-        roles: ['TENANT'],
-        tenantType,
-      });
-      router.push('/profile');
-    }, 400);
+  const handleOAuthUnavailable = () => {
+    setError(
+      'Single sign-on requires configured OAuth credentials. Please register with your email and stay category below.',
+    );
   };
 
   return (
@@ -97,21 +82,24 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-700 text-xs p-3 rounded-m3-sm border border-red-200">
+          <div
+            role="alert"
+            className="bg-red-50 text-red-700 text-xs p-3 rounded-m3-sm border border-red-200"
+          >
             {error}
           </div>
         )}
 
-        {/* Google OAuth Quick Sign-Up */}
+        {/* SSO Notice */}
         <div>
           <button
             type="button"
-            onClick={handleGoogleSignup}
+            onClick={handleOAuthUnavailable}
             disabled={loading}
             className="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-navy-200 hover:border-navy-300 text-navy-800 rounded-m3-md text-xs font-bold transition flex items-center justify-center gap-3 shadow-2xs focus-visible:ring-2 focus-visible:ring-peshawar-500"
           >
             <GoogleIcon className="w-4 h-4 shrink-0" />
-            <span>Sign Up with Google</span>
+            <span>Single Sign-On Unavailable in Local Setup</span>
           </button>
         </div>
 
@@ -136,10 +124,10 @@ export default function RegisterPage() {
           />
           {/* Tenant Type Selector */}
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-2">
+            <span className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-2">
               Select Account Type *
-            </label>
-            <div className="grid grid-cols-2 gap-3">
+            </span>
+            <div className="grid grid-cols-2 gap-3" role="group" aria-label="Account Type">
               <button
                 type="button"
                 onClick={() => setTenantType(TenantType.STUDENT)}
@@ -165,15 +153,47 @@ export default function RegisterPage() {
                 <div className="text-sm">Family</div>
                 <div className="text-[10px] text-navy-500 mt-0.5">Houses & Portions</div>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setTenantType(TenantType.JOB_HOLDER)}
+                className={`p-3 rounded-m3-md border text-left transition ${
+                  tenantType === TenantType.JOB_HOLDER
+                    ? 'bg-peshawar-50 text-peshawar-900 border-peshawar-300 font-bold shadow-xs'
+                    : 'bg-navy-50 text-navy-700 border-navy-200 hover:bg-white'
+                }`}
+              >
+                <div className="text-sm">Working Professional</div>
+                <div className="text-[10px] text-navy-500 mt-0.5">Job-Holder Units</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTenantType(TenantType.SHORT_STAY)}
+                className={`p-3 rounded-m3-md border text-left transition ${
+                  tenantType === TenantType.SHORT_STAY
+                    ? 'bg-peshawar-50 text-peshawar-900 border-peshawar-300 font-bold shadow-xs'
+                    : 'bg-navy-50 text-navy-700 border-navy-200 hover:bg-white'
+                }`}
+              >
+                <div className="text-sm">Short Stay</div>
+                <div className="text-[10px] text-navy-500 mt-0.5">1–90 Night Stays</div>
+              </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+            <label
+              htmlFor="register-full-name"
+              className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+            >
               Full Name *
             </label>
             <input
+              id="register-full-name"
+              name="fullName"
               type="text"
+              autoComplete="name"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -183,11 +203,17 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+            <label
+              htmlFor="register-email"
+              className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+            >
               Email Address *
             </label>
             <input
+              id="register-email"
+              name="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -197,11 +223,17 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+            <label
+              htmlFor="register-phone"
+              className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+            >
               Phone Number *
             </label>
             <input
+              id="register-phone"
+              name="phoneNumber"
               type="tel"
+              autoComplete="tel"
               required
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
@@ -211,11 +243,17 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1">
+            <label
+              htmlFor="register-password"
+              className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
+            >
               Password *
             </label>
             <input
+              id="register-password"
+              name="password"
               type="password"
+              autoComplete="new-password"
               required
               minLength={8}
               value={password}
@@ -227,8 +265,10 @@ export default function RegisterPage() {
 
           {/* Consent Checkbox */}
           <div className="p-3 bg-slate-50 border border-navy-200 rounded-m3-md">
-            <label className="flex items-start gap-2.5 cursor-pointer">
+            <label htmlFor="register-terms" className="flex items-start gap-2.5 cursor-pointer">
               <input
+                id="register-terms"
+                name="agreed"
                 type="checkbox"
                 required
                 checked={agreed}

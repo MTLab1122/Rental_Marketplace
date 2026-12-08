@@ -93,7 +93,7 @@ export default function Footer() {
                   href="/for-landlords"
                   className="hover:text-peshawar-400 font-semibold text-peshawar-300 transition"
                 >
-                  For Landlords (0% Brokerage)
+                  For Landlords
                 </Link>
               </li>
               <li>

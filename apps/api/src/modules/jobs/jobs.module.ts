@@ -3,16 +3,15 @@ import { JobsController } from './jobs.controller';
 import { JobQueueService } from './job-queue.service';
 import { JobWorkerService } from './job-worker.service';
 import { DeadLetterService } from './dead-letter.service';
-import { RedisService } from '../../database/redis.service';
-import { PrismaService } from '../../database/prisma.service';
+import { DatabaseModule } from '../../database/database.module';
 import { NotificationModule } from '../notification/notification.module';
 import { EventsModule } from '../events/events.module';
 import { CacheModule } from '../cache/cache.module';
 
 @Module({
-  imports: [NotificationModule, EventsModule, CacheModule],
+  imports: [DatabaseModule, NotificationModule, EventsModule, CacheModule],
   controllers: [JobsController],
-  providers: [JobQueueService, JobWorkerService, DeadLetterService, RedisService, PrismaService],
+  providers: [JobQueueService, JobWorkerService, DeadLetterService],
   exports: [JobQueueService, JobWorkerService, DeadLetterService],
 })
 export class JobsModule {}

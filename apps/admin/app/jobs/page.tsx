@@ -9,6 +9,7 @@ import {
   resolveDlqJobAdmin,
   processOutboxAdmin,
 } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AdminJobsPage() {
   const [metrics, setMetrics] = useState<any[]>([]);
@@ -101,7 +102,7 @@ export default function AdminJobsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-              <span>⚡</span> Background Jobs & Dead-Letter Queue
+              Background Jobs & Dead-Letter Queue
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Real-time monitoring of BullMQ Redis-backed queues, idempotency, retries, and failure
@@ -115,7 +116,7 @@ export default function AdminJobsPage() {
               disabled={actionLoading === 'outbox'}
               className="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition flex items-center gap-2 disabled:opacity-50"
             >
-              <span>{actionLoading === 'outbox' ? '⏳' : '🚀'}</span>
+              <span>{actionLoading === 'outbox' ? '...' : 'Flush'}</span>
               <span>Process Outbox</span>
             </button>
             <button
@@ -133,20 +134,20 @@ export default function AdminJobsPage() {
         {/* Alerts */}
         {successMessage && (
           <div className="p-4 rounded-lg bg-emerald-950/60 border border-emerald-800 text-emerald-400 text-sm flex items-center justify-between">
-            <span>✅ {successMessage}</span>
+            <span>{successMessage}</span>
             <button
               onClick={() => setSuccessMessage(null)}
               className="text-emerald-500 hover:text-white"
             >
-              ✕
+              Close
             </button>
           </div>
         )}
         {errorMessage && (
           <div className="p-4 rounded-lg bg-red-950/60 border border-red-800 text-red-400 text-sm flex items-center justify-between">
-            <span>⚠️ {errorMessage}</span>
+            <span>{errorMessage}</span>
             <button onClick={() => setErrorMessage(null)} className="text-red-500 hover:text-white">
-              ✕
+              Close
             </button>
           </div>
         )}
@@ -254,7 +255,7 @@ export default function AdminJobsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
             <div>
               <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                <span>☠️</span> Dead-Letter Queue (DLQ) Exceptions
+                Dead-Letter Queue (DLQ) Exceptions
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 Jobs that reached maximum exponential backoff attempts without success. Requires
@@ -304,7 +305,7 @@ export default function AdminJobsPage() {
                 {dlqJobs.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-8 text-center text-slate-500">
-                      🎉 No unresolved dead-letter jobs. System is operating normally!
+                      No unresolved dead-letter jobs. System is operating normally!
                     </td>
                   </tr>
                 ) : (
@@ -377,51 +378,53 @@ export default function AdminJobsPage() {
         </div>
 
         {/* Payload Inspection Modal */}
-        {selectedJob && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-base font-semibold text-white">
-                  Job Payload: <span className="font-mono text-sky-400">{selectedJob.name}</span>
-                </h3>
-                <button
-                  onClick={() => setSelectedJob(null)}
-                  className="text-slate-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div>
-                <div className="text-xs text-slate-400 mb-1 font-semibold uppercase">
-                  Stack Trace / Failure Reason
+        <AdminModalPresence open={!!selectedJob}>
+          {selectedJob && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h3 className="text-base font-semibold text-white">
+                    Job Payload: <span className="font-mono text-sky-400">{selectedJob.name}</span>
+                  </h3>
+                  <button
+                    onClick={() => setSelectedJob(null)}
+                    className="text-slate-400 hover:text-white"
+                  >
+                    Close
+                  </button>
                 </div>
-                <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-900/60 font-mono text-xs text-rose-300 break-words whitespace-pre-wrap max-h-40 overflow-y-auto">
-                  {selectedJob.failedReason}
-                  {selectedJob.stacktrace && `\n\n${selectedJob.stacktrace}`}
-                </div>
-              </div>
 
-              <div>
-                <div className="text-xs text-slate-400 mb-1 font-semibold uppercase">
-                  Payload JSON
+                <div>
+                  <div className="text-xs text-slate-400 mb-1 font-semibold uppercase">
+                    Stack Trace / Failure Reason
+                  </div>
+                  <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-900/60 font-mono text-xs text-rose-300 break-words whitespace-pre-wrap max-h-40 overflow-y-auto">
+                    {selectedJob.failedReason}
+                    {selectedJob.stacktrace && `\n\n${selectedJob.stacktrace}`}
+                  </div>
                 </div>
-                <pre className="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs text-emerald-400 overflow-x-auto max-h-60 overflow-y-auto">
-                  {JSON.stringify(selectedJob.payload, null, 2)}
-                </pre>
-              </div>
 
-              <div className="flex justify-end pt-2">
-                <button
-                  onClick={() => setSelectedJob(null)}
-                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium"
-                >
-                  Close
-                </button>
+                <div>
+                  <div className="text-xs text-slate-400 mb-1 font-semibold uppercase">
+                    Payload JSON
+                  </div>
+                  <pre className="p-3 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs text-emerald-400 overflow-x-auto max-h-60 overflow-y-auto">
+                    {JSON.stringify(selectedJob.payload, null, 2)}
+                  </pre>
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    onClick={() => setSelectedJob(null)}
+                    className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </AdminModalPresence>
       </div>
     </AdminShell>
   );

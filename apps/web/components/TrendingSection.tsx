@@ -11,7 +11,7 @@ interface TrendingSectionProps {
 }
 
 export default function TrendingSection({ limit = 4 }: TrendingSectionProps) {
-  const { token, user } = useAuth();
+  const { token, tenantType, user } = useAuth();
   const [trending, setTrending] = useState<RecommendationItemDto[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,8 +19,9 @@ export default function TrendingSection({ limit = 4 }: TrendingSectionProps) {
     async function loadTrending() {
       setLoading(true);
       try {
+        const effectiveTenantType = tenantType || user?.tenantType;
         const query: Record<string, any> = { limit };
-        if (user?.tenantType) query['tenantType'] = user.tenantType;
+        if (effectiveTenantType) query['tenantType'] = effectiveTenantType;
 
         const res = await getTrendingProperties(query, token || undefined);
         const items = Array.isArray(res) ? res : res?.items || [];
@@ -44,12 +45,12 @@ export default function TrendingSection({ limit = 4 }: TrendingSectionProps) {
     }
 
     loadTrending();
-  }, [token, user?.tenantType, limit]);
+  }, [token, tenantType, user?.tenantType, limit]);
 
   if (loading || trending.length === 0) return null;
 
   return (
-    <section className="py-6 space-y-4">
+    <section className="py-6 space-y-4" data-motion-reveal>
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-black text-navy-950 flex items-center gap-2">
@@ -61,16 +62,16 @@ export default function TrendingSection({ limit = 4 }: TrendingSectionProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="motion-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {trending.map((item, idx) => {
           const prop = item.property;
-          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.jpg';
+          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.svg';
           const rentFormatted = Number(prop.monthlyRentPkr).toLocaleString('en-PK');
 
           return (
             <div
               key={prop.id}
-              className="bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="motion-card bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="relative aspect-[16/10] bg-navy-100">

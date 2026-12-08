@@ -43,7 +43,7 @@ export default function StudentsPage() {
     {
       title: 'Solar & Generator Backup',
       description:
-        'Exam season requires uninterrupted study. Filter hostels guaranteed with solar inverters or 24/7 generator backup.',
+        'Filter student hostels by listed solar inverter, generator, or UPS backup before booking.',
       icon: '',
     },
     {
@@ -79,8 +79,9 @@ export default function StudentsPage() {
               Find Verified Student Hostels & Rooms Near Your Campus
             </h1>
             <p className="mt-4 text-lg text-navy-700 leading-relaxed">
-              Explore 100% verified boys and girls student hostels in University Town, Hayatabad,
-              and Saddar. Zero broker fee, verified meal plans, and guaranteed solar backup.
+              Explore moderated boys and girls student hostels in University Town, Hayatabad, and
+              Saddar. Filter by campus distance, listed utilities, power backup, and verified
+              facilities.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4 items-center">

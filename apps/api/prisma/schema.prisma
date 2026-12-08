@@ -22,14 +22,66 @@ enum UserRoleName {
   SUPPORT
 }
 
+enum PrimaryIntent {
+  LANDLORD
+  RENTER
+}
+
 enum TenantType {
   STUDENT
   FAMILY
+  JOB_HOLDER
+  SHORT_STAY
 }
 
 enum PropertyEligibility {
   STUDENTS_ONLY
   FAMILIES_ONLY
+  JOB_HOLDERS_ONLY
+  SHORT_STAY_ONLY
+}
+
+enum GenderAccommodationPreference {
+  MALE_ONLY
+  FEMALE_ONLY
+  MIXED
+  PREFER_NOT_TO_SAY
+}
+
+enum PropertyGenderPolicy {
+  MALE_ONLY
+  FEMALE_ONLY
+  MIXED
+  FAMILY_ONLY
+}
+
+enum ShortStayReason {
+  HOSPITAL_MEDICAL_CARE
+  MEDICAL_APPOINTMENT
+  ACADEMIC_EVENT
+  EXAM_OR_TEST
+  WEDDING_FAMILY_EVENT
+  BUSINESS_OFFICIAL_VISIT
+  JOB_INTERVIEW
+  CONFERENCE_TRAINING
+  TOURISM_FAMILY_VISIT
+  OTHER_VALID_REASON
+}
+
+enum StayDurationPreset {
+  ONE_DAY
+  TWO_DAYS
+  THREE_DAYS
+  ONE_WEEK
+  TWO_WEEKS
+  ONE_MONTH
+  CUSTOM
+}
+
+enum ConsentScope {
+  PERSONALIZATION_PREFERENCES
+  SEARCH_ALERTS
+  ANALYTICS
 }
 
 enum PropertyType {
@@ -340,6 +392,12 @@ model User {
   referralsReceived          Referral[]                 @relation("ReferredUser")
   payouts                    Payout[]                   @relation("UserPayouts")
 
+  // Personalized Onboarding, Stay-Purpose & Privacy Relations
+  userPreferences            UserPreference[]
+  preferenceHistories        PreferenceHistory[]
+  userConsents               UserConsent[]
+  dataDeletionRequests       DataDeletionRequest[]
+
   @@index([email])
   @@index([phoneNumber])
   @@index([isVerified])
@@ -428,15 +486,19 @@ model RefreshToken {
 // ==========================================
 
 model TenantProfile {
-  id                 String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  userId             String     @unique @db.Uuid
-  tenantType         TenantType
-  institutionName    String?    @db.VarChar(150)
-  studentIdCardUrl   String?    @db.VarChar(500)
-  familyMembersCount Int?       @db.SmallInt
-  preferredLocalities Json?
-  createdAt          DateTime   @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime   @updatedAt @db.Timestamptz(6)
+  id                    String                        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId                String                        @unique @db.Uuid
+  tenantType            TenantType
+  institutionName       String?                       @db.VarChar(150)
+  studentIdCardUrl      String?                       @db.VarChar(500)
+  familyMembersCount    Int?                          @db.SmallInt
+  preferredLocalities   Json?
+  preferredGenderPolicy GenderAccommodationPreference?
+  stayPurpose           ShortStayReason?
+  stayDurationPreset    StayDurationPreset?
+  expectedMoveInDate    DateTime?                     @db.Date
+  createdAt             DateTime                      @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime                      @updatedAt @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -519,10 +581,30 @@ model Property {
   status             PropertyStatus      @default(DRAFT)
   monthlyRentPkr     Decimal             @db.Decimal(12, 2)
   securityDepositPkr Decimal             @db.Decimal(12, 2)
+  dailyRentPkr       Decimal?            @db.Decimal(12, 2)
+  weeklyRentPkr      Decimal?            @db.Decimal(12, 2)
   bedrooms           Int                 @db.SmallInt
   bathrooms          Int                 @db.SmallInt
   areaSqFt           Decimal?            @db.Decimal(10, 2)
   furnishing         String?             @db.VarChar(50)
+  genderPolicy       PropertyGenderPolicy?
+  supportsShortStay  Boolean             @default(false)
+  minStayDays        Int?                @db.SmallInt
+  maxStayDays        Int?                @db.SmallInt
+  allowedStayReasons Json?
+  maxOccupancy       Int?                @db.SmallInt
+  isAccessible       Boolean             @default(false)
+  petPolicy          String?             @db.VarChar(50)
+  parkingAvailable   Boolean             @default(false)
+  hasWorkspace       Boolean             @default(false)
+  hasKitchen         Boolean             @default(false)
+  hasLaundry         Boolean             @default(false)
+  hasWifi            Boolean             @default(false)
+  hasMess            Boolean             @default(false)
+  separateEntrance   Boolean             @default(false)
+  studyFriendly      Boolean             @default(false)
+  familyFriendly     Boolean             @default(false)
+  publicTransportNearby Boolean          @default(false)
   address            String              @db.VarChar(255)
   addressNote        String?             @db.VarChar(255)
   latitude           Decimal             @db.Decimal(10, 7)
@@ -2283,6 +2365,149 @@ model RevenueEvent {
   @@index([localityId])
   @@map("revenue_events")
 }
+
+// ==========================================
+// PERSONALIZED ONBOARDING, SHORT STAY & PRIVACY MODELS
+// ==========================================
+
+model UserPreference {
+  id                      String                         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId                  String?                        @db.Uuid
+  sessionHash             String?                        @unique @db.VarChar(128)
+  primaryIntent           PrimaryIntent?
+  renterCategory          TenantType?
+  genderPreference        GenderAccommodationPreference?
+  shortStayReason         ShortStayReason?
+  customReasonExplanation String?                        @db.VarChar(300)
+  stayDurationPreset      StayDurationPreset?
+  stayStartDate           DateTime?                      @db.Date
+  stayEndDate             DateTime?                      @db.Date
+  stayNights              Int?                           @db.SmallInt
+  preferredLocalities     Json?
+  maxMonthlyRentPkr       Decimal?                       @db.Decimal(12, 2)
+  maxNightlyBudgetPkr     Decimal?                       @db.Decimal(12, 2)
+  maxTotalStayBudgetPkr   Decimal?                       @db.Decimal(12, 2)
+  maxSecurityDepositPkr   Decimal?                       @db.Decimal(12, 2)
+  preferredPropertyType   PropertyType?
+  minBedrooms             Int?                           @db.SmallInt
+  furnishingPreference    String?                        @db.VarChar(50)
+  requiredAmenities       Json?
+  moveInDate              DateTime?                      @db.Date
+  maxDistanceKm           Decimal?                       @db.Decimal(5, 2)
+  requiresPublicTransport Boolean?
+  requiresParking         Boolean?
+  petPolicyPreference     String?                        @db.VarChar(50)
+  requiresAccessibility   Boolean?
+  occupantsCount          Int?                           @db.SmallInt
+  preferredContactMethod  String?                        @db.VarChar(30)
+  categoryDetails         Json?
+  consentGranted          Boolean                        @default(false)
+  consentGrantedAt        DateTime?                      @db.Timestamptz(6)
+  expiresAt               DateTime?                      @db.Timestamptz(6)
+  createdAt               DateTime                       @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime                       @updatedAt @db.Timestamptz(6)
+
+  user      User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  histories PreferenceHistory[]
+
+  @@index([userId])
+  @@index([renterCategory])
+  @@index([shortStayReason])
+  @@index([stayDurationPreset])
+  @@index([genderPreference])
+  @@index([expiresAt])
+  @@map("user_preferences")
+}
+
+model PreferenceHistory {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  preferenceId String?  @db.Uuid
+  userId       String?  @db.Uuid
+  sessionHash  String?  @db.VarChar(128)
+  changeType   String   @db.VarChar(60)
+  summary      Json
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  preference UserPreference? @relation(fields: [preferenceId], references: [id], onDelete: SetNull)
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([preferenceId])
+  @@index([userId])
+  @@index([sessionHash])
+  @@index([createdAt])
+  @@map("preference_histories")
+}
+
+model UserConsent {
+  id            String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId        String?      @db.Uuid
+  sessionHash   String?      @db.VarChar(128)
+  scope         ConsentScope
+  granted       Boolean
+  policyVersion String       @default("1.0") @db.VarChar(20)
+  policyText    String       @db.Text
+  grantedAt     DateTime?    @db.Timestamptz(6)
+  withdrawnAt   DateTime?    @db.Timestamptz(6)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scope])
+  @@index([sessionHash, scope])
+  @@map("user_consents")
+}
+
+model DataDeletionRequest {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId          String?   @db.Uuid
+  referenceNumber String    @unique @db.VarChar(40)
+  requesterEmail  String    @db.VarChar(255)
+  scope           String    @db.VarChar(60)
+  reason          String?   @db.Text
+  status          String    @default("SUBMITTED") @db.VarChar(40)
+  processedAt     DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@map("data_deletion_requests")
+}
+
+model ShortStayReasonConfig {
+  id                   String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code                 ShortStayReason @unique
+  label                String          @db.VarChar(150)
+  description          String?         @db.VarChar(300)
+  requiresExplanation  Boolean         @default(false)
+  isActive             Boolean         @default(true)
+  sortOrder            Int             @default(0)
+  createdAt            DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder])
+  @@map("short_stay_reason_configs")
+}
+
+model StayDurationConfig {
+  id        String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code      StayDurationPreset @unique
+  label     String             @db.VarChar(100)
+  minNights Int?               @db.SmallInt
+  maxNights Int?               @db.SmallInt
+  isCustom  Boolean            @default(false)
+  isActive  Boolean            @default(true)
+  sortOrder Int                @default(0)
+  createdAt DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@index([isActive, sortOrder])
+  @@map("stay_duration_configs")
+}
+
 
 
 

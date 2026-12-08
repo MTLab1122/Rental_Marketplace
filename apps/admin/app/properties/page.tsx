@@ -74,6 +74,8 @@ export default function AllPropertiesPage() {
           <option value="">All Eligibilities</option>
           <option value="STUDENTS_ONLY">Students Only</option>
           <option value="FAMILIES_ONLY">Families Only</option>
+          <option value="JOB_HOLDERS_ONLY">Working Professionals</option>
+          <option value="SHORT_STAY_ONLY">Short Stay Eligible</option>
         </select>
 
         <select
@@ -130,10 +132,18 @@ export default function AllPropertiesPage() {
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           p.eligibility === 'STUDENTS_ONLY'
                             ? 'bg-sky-950 text-sky-400 border border-sky-800'
-                            : 'bg-amber-950 text-amber-400 border border-amber-800'
+                            : p.eligibility === 'FAMILIES_ONLY'
+                              ? 'bg-amber-950 text-amber-400 border border-amber-800'
+                              : 'bg-teal-950 text-teal-400 border border-teal-800'
                         }`}
                       >
-                        {p.eligibility === 'STUDENTS_ONLY' ? 'Students' : 'Families'}
+                        {p.eligibility === 'STUDENTS_ONLY'
+                          ? 'Students'
+                          : p.eligibility === 'FAMILIES_ONLY'
+                            ? 'Families'
+                            : p.eligibility === 'JOB_HOLDERS_ONLY'
+                              ? 'Job Holders'
+                              : 'Short Stay'}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-300">

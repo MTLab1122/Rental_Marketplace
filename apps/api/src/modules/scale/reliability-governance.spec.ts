@@ -82,9 +82,9 @@ describe('Reliability & Experimentation Governance', () => {
       expect(negativeItem.requiresFollowUp).toBe(true); // Must flag concierge alert
 
       const summary = reliabilityService.getFeedbackSummary();
-      expect(summary.totalCount).toBeGreaterThan(3);
+      expect(summary.totalCount).toBe(2);
       expect(summary.averageRating).toBeGreaterThan(0);
-      expect(summary.sentimentCounts.negative).toBeGreaterThanOrEqual(1);
+      expect(summary.sentimentCounts.negative).toBe(1);
     });
   });
 

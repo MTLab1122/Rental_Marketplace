@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { getCampaignsAdmin, createCampaignAdmin } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function AdminCampaignsPage() {
   const [campaigns, setCampaigns] = useState<any[]>([]);
@@ -63,7 +64,6 @@ export default function AdminCampaignsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">📢</span>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Campaign Tracking & Attribution
             </h1>
@@ -114,10 +114,10 @@ export default function AdminCampaignsPage() {
                   <div>
                     <div className="flex items-center gap-3">
                       <h3 className="font-bold text-lg text-white">{camp.name}</h3>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-900/60 text-blue-300 border border-blue-700">
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-blue-900/60 text-blue-300 border border-blue-700">
                         {camp.channel}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300">
                         Code: {camp.code}
                       </span>
                     </div>
@@ -133,9 +133,9 @@ export default function AdminCampaignsPage() {
                       <span className="text-slate-400">Spent: PKR {spent.toLocaleString()}</span>
                       <span className="text-slate-200">Budget: PKR {budget.toLocaleString()}</span>
                     </div>
-                    <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-800 h-2  rounded-sm overflow-hidden">
                       <div
-                        className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                        className="bg-emerald-500 h-full rounded-md transition-all duration-500"
                         style={{ width: `${pctSpent}%` }}
                       />
                     </div>
@@ -210,143 +210,149 @@ export default function AdminCampaignsPage() {
       </div>
 
       {/* Create Campaign Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 text-slate-100 shadow-2xl">
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
-              <h3 className="font-bold text-base text-white">Create Growth Campaign</h3>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateCampaign} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Campaign Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. Peshawar University Admissions 2026"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                />
+      <AdminModalPresence open={showCreateModal}>
+        {showCreateModal && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 text-slate-100 shadow-2xl">
+              <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-800">
+                <h3 className="font-bold text-base text-white">Create Growth Campaign</h3>
+                <button
+                  onClick={() => setShowCreateModal(false)}
+                  className="text-slate-400 hover:text-white text-lg font-bold"
+                >
+                  Close
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <form onSubmit={handleCreateCampaign} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 mb-1">
-                    Unique Code
+                    Campaign Name
                   </label>
                   <input
                     type="text"
                     required
-                    value={formData.code}
-                    onChange={(e) =>
-                      setFormData({ ...formData, code: e.target.value.toUpperCase() })
-                    }
-                    placeholder="CAMP-UOP-2026"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono uppercase text-slate-100"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1">Channel</label>
-                  <select
-                    value={formData.channel}
-                    onChange={(e) => setFormData({ ...formData, channel: e.target.value })}
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g. Peshawar University Admissions 2026"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Unique Code
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.code}
+                      onChange={(e) =>
+                        setFormData({ ...formData, code: e.target.value.toUpperCase() })
+                      }
+                      placeholder="CAMP-UOP-2026"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono uppercase text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Channel
+                    </label>
+                    <select
+                      value={formData.channel}
+                      onChange={(e) => setFormData({ ...formData, channel: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    >
+                      <option value="META_ADS">Meta (Facebook/Instagram)</option>
+                      <option value="GOOGLE_ADS">Google Search / Display</option>
+                      <option value="WHATSAPP">WhatsApp Outbound</option>
+                      <option value="CAMPUS_AMBASSADOR">Campus Ambassador</option>
+                      <option value="INFLUENCER">Local Influencer</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      UTM Source
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.utmSource}
+                      onChange={(e) => setFormData({ ...formData, utmSource: e.target.value })}
+                      placeholder="facebook"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      UTM Medium
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.utmMedium}
+                      onChange={(e) => setFormData({ ...formData, utmMedium: e.target.value })}
+                      placeholder="cpc"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      UTM Campaign
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.utmCampaign}
+                      onChange={(e) => setFormData({ ...formData, utmCampaign: e.target.value })}
+                      placeholder="students_spring_2026"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1">
+                    Allocated Budget (PKR)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={formData.budgetPkr}
+                    onChange={(e) =>
+                      setFormData({ ...formData, budgetPkr: Number(e.target.value) })
+                    }
+                    placeholder="25000"
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(false)}
+                    className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
                   >
-                    <option value="META_ADS">Meta (Facebook/Instagram)</option>
-                    <option value="GOOGLE_ADS">Google Search / Display</option>
-                    <option value="WHATSAPP">WhatsApp Outbound</option>
-                    <option value="CAMPUS_AMBASSADOR">Campus Ambassador</option>
-                    <option value="INFLUENCER">Local Influencer</option>
-                  </select>
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                  >
+                    {submitting ? 'Creating...' : 'Launch Campaign'}
+                  </button>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                    UTM Source
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.utmSource}
-                    onChange={(e) => setFormData({ ...formData, utmSource: e.target.value })}
-                    placeholder="facebook"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                    UTM Medium
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.utmMedium}
-                    onChange={(e) => setFormData({ ...formData, utmMedium: e.target.value })}
-                    placeholder="cpc"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                    UTM Campaign
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.utmCampaign}
-                    onChange={(e) => setFormData({ ...formData, utmCampaign: e.target.value })}
-                    placeholder="students_spring_2026"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Allocated Budget (PKR)
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={formData.budgetPkr}
-                  onChange={(e) => setFormData({ ...formData, budgetPkr: Number(e.target.value) })}
-                  placeholder="25000"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-                >
-                  {submitting ? 'Creating...' : 'Launch Campaign'}
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

@@ -98,6 +98,16 @@ export default function CookiePolicyPage() {
             Data Deletion Requests →
           </Link>
         </div>
+        <div className="p-4 bg-navy-50 border border-navy-200 rounded-md text-xs text-navy-700 mt-4">
+          Privacy requests on <strong>rentpeshawar.pk</strong> can also be sent to{' '}
+          <a
+            href="mailto:privacy@rentpeshawar.pk"
+            className="text-emerald-700 underline font-semibold"
+          >
+            privacy@rentpeshawar.pk
+          </a>
+          . Legal review of final cookie disclosures should be completed prior to public launch.
+        </div>
       </section>
     </main>
   );

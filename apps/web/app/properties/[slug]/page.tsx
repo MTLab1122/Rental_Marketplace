@@ -192,7 +192,10 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                   key={typeof item === 'string' ? item : item.id}
                   className="flex items-center gap-2 p-2.5 rounded-m3-sm bg-navy-50 text-xs font-semibold text-navy-800 border border-navy-100"
                 >
-                  <span className="text-peshawar-600">✓</span>
+                  <span
+                    className="w-2 h-2 rounded-sm bg-peshawar-600 inline-block shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{typeof item === 'string' ? item : item.name}</span>
                 </div>
               ))}

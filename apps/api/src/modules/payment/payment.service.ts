@@ -224,6 +224,7 @@ export class PaymentService {
     verifierId: string,
     paymentId: string,
     dto: ManualPaymentVerificationDto,
+    verifierRoles?: string[],
   ) {
     const payment = await this.prisma.payment.findUnique({
       where: { id: paymentId },
@@ -236,6 +237,13 @@ export class PaymentService {
 
     if (!payment) {
       throw new NotFoundException(`Payment ${paymentId} not found`);
+    }
+
+    const isAdmin = verifierRoles?.includes('ADMIN') || verifierRoles?.includes('SUPER_ADMIN');
+    if (!isAdmin && payment.booking.landlordId !== verifierId) {
+      throw new ForbiddenException(
+        'Only the booking landlord or an authorized administrator can verify manual payments.',
+      );
     }
 
     if (payment.status === PaymentStatus.SUCCEEDED) {
@@ -593,7 +601,7 @@ export class PaymentService {
     return refund;
   }
 
-  async getReceiptByPaymentId(paymentId: string) {
+  async getReceiptByPaymentId(paymentId: string, actorId?: string, actorRoles?: string[]) {
     const receipt = await this.prisma.receipt.findUnique({
       where: { paymentId },
       include: {
@@ -615,10 +623,20 @@ export class PaymentService {
       throw new NotFoundException(`Receipt for payment ${paymentId} not found`);
     }
 
+    const isAdmin = actorRoles?.includes('ADMIN') || actorRoles?.includes('SUPER_ADMIN');
+    if (
+      actorId &&
+      !isAdmin &&
+      receipt.payment.payerId !== actorId &&
+      receipt.payment.recipientId !== actorId
+    ) {
+      throw new ForbiddenException('You do not have permission to view this receipt.');
+    }
+
     return receipt;
   }
 
-  async getReceiptByNumber(receiptNumber: string) {
+  async getReceiptByNumber(receiptNumber: string, actorId?: string, actorRoles?: string[]) {
     const receipt = await this.prisma.receipt.findUnique({
       where: { receiptNumber },
       include: {
@@ -638,6 +656,16 @@ export class PaymentService {
 
     if (!receipt) {
       throw new NotFoundException(`Receipt ${receiptNumber} not found`);
+    }
+
+    const isAdmin = actorRoles?.includes('ADMIN') || actorRoles?.includes('SUPER_ADMIN');
+    if (
+      actorId &&
+      !isAdmin &&
+      receipt.payment.payerId !== actorId &&
+      receipt.payment.recipientId !== actorId
+    ) {
+      throw new ForbiddenException('You do not have permission to view this receipt.');
     }
 
     return receipt;

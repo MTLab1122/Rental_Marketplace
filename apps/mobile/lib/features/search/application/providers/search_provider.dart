@@ -95,14 +95,30 @@ class SearchNotifier extends StateNotifier<SearchResultsState> {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
-      final eligibilityParam =
-          _tenantType == TenantType.student ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-      final tenantTypeParam =
-          _tenantType == TenantType.student ? 'STUDENT' : 'FAMILY';
+      String eligibilityParam;
+      PropertyEligibility expectedEligibility;
+      switch (_tenantType) {
+        case TenantType.student:
+          eligibilityParam = 'STUDENTS_ONLY';
+          expectedEligibility = PropertyEligibility.studentsOnly;
+          break;
+        case TenantType.family:
+          eligibilityParam = 'FAMILIES_ONLY';
+          expectedEligibility = PropertyEligibility.familiesOnly;
+          break;
+        case TenantType.jobHolder:
+          eligibilityParam = 'JOB_HOLDERS_ONLY';
+          expectedEligibility = PropertyEligibility.jobHoldersOnly;
+          break;
+        case TenantType.shortStay:
+          eligibilityParam = 'SHORT_STAY_ONLY';
+          expectedEligibility = PropertyEligibility.shortStayOnly;
+          break;
+      }
 
       final queryParams = <String, dynamic>{
         'eligibility': eligibilityParam,
-        'tenantType': tenantTypeParam,
+        'tenantType': _tenantType.apiValue,
         'limit': 50,
       };
 
@@ -126,16 +142,12 @@ class SearchNotifier extends StateNotifier<SearchResultsState> {
       }
 
       final res = await _apiClient.get(
-        '/properties/search',
+        '/properties',
         queryParameters: queryParams,
       );
 
       final data = res.data['data'] ?? res.data;
       final rawItems = data['items'] as List<dynamic>? ?? [];
-
-      final expectedEligibility = _tenantType == TenantType.student
-          ? PropertyEligibility.studentsOnly
-          : PropertyEligibility.familiesOnly;
 
       final items = rawItems
           .map((item) => PropertyModel.fromJson(item as Map<String, dynamic>))
@@ -156,9 +168,9 @@ class SearchNotifier extends StateNotifier<SearchResultsState> {
 }
 
 final searchProvider =
-    StateNotifierProvider.autoDispose<SearchNotifier, SearchResultsState>((ref) {
+    StateNotifierProvider.autoDispose<SearchNotifier, SearchResultsState>(
+        (ref) {
   final client = ref.watch(apiClientProvider);
   final auth = ref.watch(authProvider);
   return SearchNotifier(client, auth.currentTenantType);
 });
-

@@ -53,14 +53,14 @@ export default function DiscoveryAdminPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-black text-slate-100 flex items-center gap-2">
-            <span>🔔</span> Saved Searches, Alerts & Discovery Analytics
+            Saved Searches, Alerts & Discovery Analytics
           </h1>
           <p className="text-xs text-slate-400 mt-1">
             Real-time delivery rates, user search demand patterns, and recommendation CTR in
             Peshawar.
           </p>
         </div>
-        <span className="text-xs font-bold px-3 py-1 bg-sky-950 text-sky-400 border border-sky-800 rounded-full">
+        <span className="text-xs font-bold px-3 py-1 bg-sky-950 text-sky-400 border border-sky-800 rounded-md">
           Live Tracking Active
         </span>
       </div>
@@ -107,7 +107,7 @@ export default function DiscoveryAdminPage() {
 
         <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-1">
           <div className="text-xs font-semibold text-slate-400">Alerts Delivered</div>
-          <div className="text-2xl font-black text-purple-400">
+          <div className="text-2xl font-black text-teal-400">
             {analytics?.totalAlertsDelivered?.toLocaleString() || '0'}
           </div>
           <div className="text-[11px] text-slate-500">In-app & push alerts</div>
@@ -118,7 +118,7 @@ export default function DiscoveryAdminPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-4">
           <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <span>📍</span> High-Demand Peshawar Localities
+            High-Demand Peshawar Localities
           </h2>
           <div className="space-y-3">
             {(analytics?.popularLocalities || []).map((loc: any, idx: number) => (
@@ -127,9 +127,9 @@ export default function DiscoveryAdminPage() {
                   <span className="font-semibold text-slate-200">{loc.localityName}</span>
                   <span className="text-slate-400 font-mono">{loc.searches} searches</span>
                 </div>
-                <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-slate-800 rounded-sm overflow-hidden">
                   <div
-                    className="h-full bg-sky-500 rounded-full"
+                    className="h-full bg-sky-500 rounded-sm"
                     style={{
                       width: `${Math.min(100, (loc.searches / (analytics?.popularLocalities?.[0]?.searches || 1)) * 100)}%`,
                     }}
@@ -148,7 +148,7 @@ export default function DiscoveryAdminPage() {
         {/* Locality Snapshots Table */}
         <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-4">
           <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <span>📊</span> Locality Demand Snapshots
+            Locality Demand Snapshots
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -192,7 +192,7 @@ export default function DiscoveryAdminPage() {
       <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-            <span>⚡</span> Real-Time Alert Deliveries
+            Real-Time Alert Deliveries
           </h2>
           <span className="text-xs text-slate-500">Recent {alerts.length} dispatches</span>
         </div>

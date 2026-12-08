@@ -19,7 +19,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
 
   void _copyToClipboard() {
     final link =
-        'https://rentalpeshawar.pk/register?ref=${widget.referralCode}';
+        'https://rentpeshawar.pk/register?ref=${widget.referralCode}';
     Clipboard.setData(ClipboardData(text: link));
     setState(() => _copied = true);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -45,12 +45,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.emerald.shade50,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.emerald.shade200),
+                color: AppTheme.primaryEmerald.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppTheme.primaryEmerald.withValues(alpha: 0.35),
+                ),
               ),
               child: const Text(
-                '🎁 Peshawar Community Rewards',
+                'Peshawar Community Rewards',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -61,13 +63,13 @@ class _ReferralScreenState extends State<ReferralScreen> {
             const SizedBox(height: 16),
 
             const Text(
-              'Invite Friends, Earn PKR 500',
+              'Invite Friends & Landlords',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             const Text(
-              'Help your fellow university students and families find verified Peshawar rentals with zero broker commissions.',
+              'Share PeshawarRent with students, families, and landlords in Peshawar.',
               style: TextStyle(fontSize: 13, color: Colors.grey),
               textAlign: TextAlign.center,
             ),
@@ -168,7 +170,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('🎓', style: TextStyle(fontSize: 24)),
+                        Icon(Icons.school_outlined, size: 24, color: Colors.blue),
                         SizedBox(height: 8),
                         Text(
                           'Refer Tenant',
@@ -197,7 +199,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('🏡', style: TextStyle(fontSize: 24)),
+                        Icon(Icons.home_work_outlined, size: 24, color: Colors.amber),
                         SizedBox(height: 8),
                         Text(
                           'Refer Landlord',

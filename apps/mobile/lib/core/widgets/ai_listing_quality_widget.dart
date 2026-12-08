@@ -61,7 +61,7 @@ class AiListingQualityWidget extends StatelessWidget {
             children: [
               const Row(
                 children: [
-                  Text('✨', style: TextStyle(fontSize: 18)),
+                  Icon(Icons.auto_awesome, size: 18, color: Color(0xFF059669)),
                   SizedBox(width: 8),
                   Text(
                     'AI Listing Quality Assistant',
@@ -164,7 +164,7 @@ class AiListingQualityWidget extends StatelessWidget {
                       if (item.actionableStep != null) ...[
                         const SizedBox(height: 6),
                         Text(
-                          '👉 ${item.actionableStep}',
+                          'Next: ${item.actionableStep}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -303,7 +303,7 @@ class PricingInsightCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            '⚠️ Estimates derived from active approved listings in Peshawar. Not a guaranteed price.',
+            'Estimates derived from active approved listings in Peshawar. Not a guaranteed price.',
             style: TextStyle(
                 fontSize: 9,
                 fontStyle: FontStyle.italic,
@@ -361,7 +361,7 @@ class SafetyTipsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('🛡️', style: TextStyle(fontSize: 16)),
+              Icon(Icons.shield_outlined, size: 16, color: Colors.white),
               SizedBox(width: 8),
               Text(
                 'Peshawar Rental Safety Standards',

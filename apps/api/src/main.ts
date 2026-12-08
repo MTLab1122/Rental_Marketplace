@@ -63,34 +63,35 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new GlobalExceptionFilter());
   app.useGlobalInterceptors(new ResponseTransformInterceptor());
 
-  // Swagger / OpenAPI Configuration
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Rental Marketplace Peshawar API')
-    .setDescription(
-      'Production-ready rental property platform exclusively for Peshawar, Khyber Pakhtunkhwa, Pakistan.\n' +
-        'Enforces strict tenant classification (STUDENT vs FAMILY) and single-eligibility constraints.',
-    )
-    .setVersion('1.0.0')
-    .addTag('Health & Diagnostics')
-    .addTag('Authentication')
-    .addTag('Properties')
-    .addTag('Localities')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'JWT',
-        description: 'Enter JWT access token',
-        in: 'header',
-      },
-      'JWT-auth',
-    )
-    .build();
+  if (process.env['NODE_ENV'] !== 'production' || process.env['ENABLE_SWAGGER'] === 'true') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Rental Marketplace Peshawar API')
+      .setDescription(
+        'Production-ready rental property platform exclusively for Peshawar, Khyber Pakhtunkhwa, Pakistan.\n' +
+          'Enforces strict tenant classification (STUDENT, FAMILY, JOB_HOLDER, SHORT_STAY) and single-eligibility constraints.',
+      )
+      .setVersion('1.0.0')
+      .addTag('Health & Diagnostics')
+      .addTag('Authentication')
+      .addTag('Properties')
+      .addTag('Localities')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'JWT',
+          description: 'Enter JWT access token',
+          in: 'header',
+        },
+        'JWT-auth',
+      )
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, document);
-  SwaggerModule.setup('api/v1/docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, document);
+    SwaggerModule.setup('api/v1/docs', app, document);
+  }
 
   // Graceful shutdown hooks for container orchestrators & horizontal scaling
   app.enableShutdownHooks();

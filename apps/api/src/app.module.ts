@@ -28,6 +28,7 @@ import { JobsModule } from './modules/jobs/jobs.module';
 import { DataPlatformModule } from './modules/data-platform/data-platform.module';
 import { ScaleModule } from './modules/scale/scale.module';
 import { AiModule } from './modules/ai/ai.module';
+import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { SecurityModule } from './common/security/security.module';
 import { RequestIdMiddleware, REQUEST_ID_HEADER } from './common/middleware/request-id.middleware';
 
@@ -80,6 +81,7 @@ import { RequestIdMiddleware, REQUEST_ID_HEADER } from './common/middleware/requ
     DataPlatformModule,
     ScaleModule,
     AiModule,
+    OnboardingModule,
     SecurityModule,
   ],
 })

@@ -75,9 +75,9 @@ export default function NotificationPreferencesPage() {
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12 space-y-4 animate-pulse">
-        <div className="h-8 bg-navy-200 rounded w-1/3" />
-        <div className="h-48 bg-navy-50 rounded-m3-md border border-navy-100" />
+      <div className="max-w-2xl mx-auto px-4 py-12 space-y-4">
+        <div className="motion-skeleton h-8 rounded w-1/3" />
+        <div className="motion-skeleton h-48 rounded-m3-md border border-navy-100" />
       </div>
     );
   }
@@ -109,7 +109,7 @@ export default function NotificationPreferencesPage() {
 
       {success && (
         <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-m3-sm font-bold flex items-center gap-2">
-          <span>✓</span> Preferences updated successfully!
+          Preferences updated successfully!
         </div>
       )}
 

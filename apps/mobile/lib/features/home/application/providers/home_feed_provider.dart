@@ -52,6 +52,32 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
     fetchFeed();
   }
 
+  String get _eligibilityApiValue {
+    switch (_tenantType) {
+      case TenantType.student:
+        return 'STUDENTS_ONLY';
+      case TenantType.family:
+        return 'FAMILIES_ONLY';
+      case TenantType.jobHolder:
+        return 'JOB_HOLDERS_ONLY';
+      case TenantType.shortStay:
+        return 'SHORT_STAY_ONLY';
+    }
+  }
+
+  PropertyEligibility get _expectedEligibility {
+    switch (_tenantType) {
+      case TenantType.student:
+        return PropertyEligibility.studentsOnly;
+      case TenantType.family:
+        return PropertyEligibility.familiesOnly;
+      case TenantType.jobHolder:
+        return PropertyEligibility.jobHoldersOnly;
+      case TenantType.shortStay:
+        return PropertyEligibility.shortStayOnly;
+    }
+  }
+
   Future<void> fetchFeed({bool isRefresh = false}) async {
     if (isRefresh) {
       state = state.copyWith(isRefreshing: true, error: null);
@@ -60,14 +86,9 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
     }
 
     try {
-      final eligibilityParam =
-          _tenantType == TenantType.student ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-      final tenantTypeParam =
-          _tenantType == TenantType.student ? 'STUDENT' : 'FAMILY';
-
       final queryParams = <String, dynamic>{
-        'eligibility': eligibilityParam,
-        'tenantType': tenantTypeParam,
+        'eligibility': _eligibilityApiValue,
+        'tenantType': _tenantType.apiValue,
         'limit': 20,
       };
 
@@ -76,7 +97,7 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
       }
 
       final response = await _apiClient.get(
-        '/properties/search',
+        '/properties',
         queryParameters: queryParams,
       );
 
@@ -85,9 +106,7 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
 
       // STRICT DEFENSIVE SEGREGATION:
       // Filter out any property that does not match the current tenant type eligibility
-      final expectedEligibility = _tenantType == TenantType.student
-          ? PropertyEligibility.studentsOnly
-          : PropertyEligibility.familiesOnly;
+      final expectedEligibility = _expectedEligibility;
 
       final parsedList = rawItems
           .map((item) => PropertyModel.fromJson(item as Map<String, dynamic>))
@@ -129,14 +148,9 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
     if (state.isLoading || !state.hasMore || state.nextCursor == null) return;
 
     try {
-      final eligibilityParam =
-          _tenantType == TenantType.student ? 'STUDENTS_ONLY' : 'FAMILIES_ONLY';
-      final tenantTypeParam =
-          _tenantType == TenantType.student ? 'STUDENT' : 'FAMILY';
-
       final queryParams = <String, dynamic>{
-        'eligibility': eligibilityParam,
-        'tenantType': tenantTypeParam,
+        'eligibility': _eligibilityApiValue,
+        'tenantType': _tenantType.apiValue,
         'cursor': state.nextCursor,
         'limit': 20,
       };
@@ -146,16 +160,14 @@ class HomeFeedNotifier extends StateNotifier<FeedState> {
       }
 
       final response = await _apiClient.get(
-        '/properties/search',
+        '/properties',
         queryParameters: queryParams,
       );
 
       final data = response.data['data'] ?? response.data;
       final rawItems = data['items'] as List<dynamic>? ?? [];
 
-      final expectedEligibility = _tenantType == TenantType.student
-          ? PropertyEligibility.studentsOnly
-          : PropertyEligibility.familiesOnly;
+      final expectedEligibility = _expectedEligibility;
 
       final moreProps = rawItems
           .map((item) => PropertyModel.fromJson(item as Map<String, dynamic>))

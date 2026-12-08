@@ -220,6 +220,12 @@ export function isDisposableEmail(email: string): boolean {
  */
 export function maskSensitiveData(data: unknown): unknown {
   if (data === null || data === undefined) return data;
+  if (typeof data === 'string') {
+    return data
+      .replace(/\b\d{5}-\d{7}-\d{1}\b/g, '[REDACTED_CNIC]')
+      .replace(/(\+92|0)?3\d{9}\b/g, '[REDACTED_PHONE]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]');
+  }
   if (typeof data !== 'object') return data;
 
   if (Array.isArray(data)) {
@@ -235,6 +241,15 @@ export function maskSensitiveData(data: unknown): unknown {
     'secret',
     'authorization',
     'cookie',
+    'cnic',
+    'phone',
+    'whatsapp',
+    'email',
+    'address',
+    'street',
+    'card',
+    'iban',
+    'accountnumber',
   ];
 
   const masked: Record<string, unknown> = {};
@@ -243,6 +258,8 @@ export function maskSensitiveData(data: unknown): unknown {
     if (SENSITIVE_KEYS.some((sensitive) => lowerKey.includes(sensitive))) {
       masked[key] = '[REDACTED]';
     } else if (typeof value === 'object' && value !== null) {
+      masked[key] = maskSensitiveData(value);
+    } else if (typeof value === 'string') {
       masked[key] = maskSensitiveData(value);
     } else {
       masked[key] = value;

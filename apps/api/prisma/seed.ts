@@ -12,10 +12,10 @@ async function main() {
     process.argv.includes('--production-reference-only') ||
     process.env['NODE_ENV'] === 'production';
 
-  console.log('🌱 Starting Peshawar Rental Marketplace database seeding...');
+  process.stdout.write('Starting Peshawar Rental Marketplace database seeding...\n');
   if (isProdReferenceOnly) {
-    console.log(
-      '🔒 Operational Reference Seeding Mode Active: strictly operational reference data (Roles, Permissions, Amenities, Initial Peshawar Localities, Service Boundary). Zero fake properties/users/analytics.',
+    process.stdout.write(
+      'Operational Reference Seeding Mode Active: strictly operational reference data (Roles, Permissions, Amenities, Initial Peshawar Localities, Service Boundary). Zero fake properties/users/analytics.\n',
     );
   }
 
@@ -47,7 +47,7 @@ async function main() {
     });
     rolesMap.set(role.name, role.id);
   }
-  console.log('✅ System roles seeded.');
+  process.stdout.write('System roles seeded.\n');
 
   // 2. Granular Permissions
   const permissionsData = [
@@ -144,7 +144,7 @@ async function main() {
     });
     permissionIds.push({ id: permission.id, code: permission.code });
   }
-  console.log(`✅ ${permissionIds.length} permissions seeded.`);
+  process.stdout.write(`${permissionIds.length} permissions seeded.\n`);
 
   // Associate Permissions with Roles
   const superAdminRoleId = rolesMap.get(UserRoleName.SUPER_ADMIN)!;
@@ -201,44 +201,49 @@ async function main() {
     }
   }
 
-  // 3. Initial Super Admin User
-  const adminEmail = process.env['ADMIN_EMAIL'] || 'admin@rentalpeshawar.pk';
-  const adminPassword = process.env['ADMIN_PASSWORD'] || 'PeshawarAdmin2026!#';
-  const adminPhone = process.env['ADMIN_PHONE'] || '+923001234567';
+  // 3. Initial Super Admin User (requires explicit environment credentials; zero default passwords)
+  const adminEmail = process.env['ADMIN_EMAIL'];
+  const adminPassword = process.env['ADMIN_PASSWORD'];
+  const adminPhone = process.env['ADMIN_PHONE'] || '+923000000000';
 
-  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  if (adminEmail && adminPassword && !adminPassword.includes('PeshawarAdmin2026')) {
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
 
-  const adminUser = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {
-      passwordHash,
-      isVerified: true,
-      fullName: 'Chief Administrator (Peshawar)',
-      phoneNumber: adminPhone,
-    },
-    create: {
-      email: adminEmail,
-      phoneNumber: adminPhone,
-      passwordHash,
-      fullName: 'Chief Administrator (Peshawar)',
-      isVerified: true,
-      adminProfile: {
-        create: {
-          department: 'Executive Governance',
-          designation: 'Lead Platform Administrator',
-          canModerate: true,
+    const adminUser = await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: {
+        passwordHash,
+        isVerified: true,
+        fullName: 'Chief Administrator (Peshawar)',
+        phoneNumber: adminPhone,
+      },
+      create: {
+        email: adminEmail,
+        phoneNumber: adminPhone,
+        passwordHash,
+        fullName: 'Chief Administrator (Peshawar)',
+        isVerified: true,
+        adminProfile: {
+          create: {
+            department: 'Executive Governance',
+            designation: 'Lead Platform Administrator',
+            canModerate: true,
+          },
         },
       },
-    },
-  });
+    });
 
-  // Ensure Admin has SUPER_ADMIN role
-  await prisma.userRole.upsert({
-    where: { userId_roleId: { userId: adminUser.id, roleId: superAdminRoleId } },
-    update: {},
-    create: { userId: adminUser.id, roleId: superAdminRoleId },
-  });
-  console.log(`✅ Default Super Admin created: ${adminEmail}`);
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminUser.id, roleId: superAdminRoleId } },
+      update: {},
+      create: { userId: adminUser.id, roleId: superAdminRoleId },
+    });
+    process.stdout.write('Super Admin provisioned from explicit environment configuration.\n');
+  } else {
+    process.stdout.write(
+      'Skipping Super Admin account creation (provide explicit ADMIN_EMAIL and ADMIN_PASSWORD env vars to provision).\n',
+    );
+  }
 
   // 4. Initial Standard Amenities
   const amenitiesData = [
@@ -296,7 +301,7 @@ async function main() {
       create: amenity,
     });
   }
-  console.log(`✅ ${amenitiesData.length} amenities seeded.`);
+  process.stdout.write(`${amenitiesData.length} amenities seeded.\n`);
 
   // 5. Initial 15 Verified Localities in Peshawar
   for (let i = 0; i < PESHAWAR_LOCALITIES_CONFIG.length; i++) {
@@ -332,14 +337,192 @@ async function main() {
       },
     });
   }
-  console.log(`✅ ${PESHAWAR_LOCALITIES_CONFIG.length} Peshawar localities seeded.`);
+  process.stdout.write(`${PESHAWAR_LOCALITIES_CONFIG.length} Peshawar localities seeded.\n`);
 
-  console.log('🎉 Seeding successfully completed.');
+  // 6. Short-Stay Reason & Duration Policy Configurations
+  const shortStayReasons = [
+    {
+      code: 'HOSPITAL_MEDICAL_CARE',
+      label: 'Hospital treatment or medical care',
+      description:
+        'Inpatient or outpatient medical care at Peshawar hospitals (KTH, HMC, LRH, RMI).',
+      requiresExplanation: false,
+      sortOrder: 1,
+    },
+    {
+      code: 'MEDICAL_APPOINTMENT',
+      label: 'Medical test or appointment',
+      description: 'Scheduled diagnostic lab tests or specialist consultations.',
+      requiresExplanation: false,
+      sortOrder: 2,
+    },
+    {
+      code: 'ACADEMIC_EVENT',
+      label: 'University, college, or school event',
+      description: 'Convocation, symposium, admission orientation, or academic visit.',
+      requiresExplanation: false,
+      sortOrder: 3,
+    },
+    {
+      code: 'EXAM_OR_TEST',
+      label: 'Exam or test',
+      description: 'Entry tests, ETEA, MDCAT, CSS/PMS, or university examinations.',
+      requiresExplanation: false,
+      sortOrder: 4,
+    },
+    {
+      code: 'WEDDING_FAMILY_EVENT',
+      label: 'Wedding or family event',
+      description: 'Attending a family wedding or verified family gathering in Peshawar.',
+      requiresExplanation: false,
+      sortOrder: 5,
+    },
+    {
+      code: 'BUSINESS_OFFICIAL_VISIT',
+      label: 'Business work or official visit',
+      description: 'Short-term official, government, NGO, or corporate duty.',
+      requiresExplanation: false,
+      sortOrder: 6,
+    },
+    {
+      code: 'JOB_INTERVIEW',
+      label: 'Job interview',
+      description: 'Scheduled employment interview or assessment.',
+      requiresExplanation: false,
+      sortOrder: 7,
+    },
+    {
+      code: 'CONFERENCE_TRAINING',
+      label: 'Conference, seminar, or training',
+      description: 'Professional workshop, seminar, or technical training.',
+      requiresExplanation: false,
+      sortOrder: 8,
+    },
+    {
+      code: 'TOURISM_FAMILY_VISIT',
+      label: 'Tourism or family visit',
+      description: 'Cultural visit or visiting relatives within Peshawar municipal area.',
+      requiresExplanation: false,
+      sortOrder: 9,
+    },
+    {
+      code: 'OTHER_VALID_REASON',
+      label: 'Other valid reason',
+      description: 'Specific valid stay purpose explained explicitly.',
+      requiresExplanation: true,
+      sortOrder: 10,
+    },
+  ] as const;
+
+  for (const r of shortStayReasons) {
+    await prisma.shortStayReasonConfig.upsert({
+      where: { code: r.code as any },
+      update: {
+        label: r.label,
+        description: r.description,
+        requiresExplanation: r.requiresExplanation,
+        sortOrder: r.sortOrder,
+        isActive: true,
+      },
+      create: {
+        code: r.code as any,
+        label: r.label,
+        description: r.description,
+        requiresExplanation: r.requiresExplanation,
+        sortOrder: r.sortOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  const stayDurations = [
+    {
+      code: 'ONE_DAY',
+      label: 'One day',
+      minNights: 1,
+      maxNights: 1,
+      isCustom: false,
+      sortOrder: 1,
+    },
+    {
+      code: 'TWO_DAYS',
+      label: 'Two days',
+      minNights: 2,
+      maxNights: 2,
+      isCustom: false,
+      sortOrder: 2,
+    },
+    {
+      code: 'THREE_DAYS',
+      label: 'Three days',
+      minNights: 3,
+      maxNights: 3,
+      isCustom: false,
+      sortOrder: 3,
+    },
+    {
+      code: 'ONE_WEEK',
+      label: 'One week',
+      minNights: 7,
+      maxNights: 7,
+      isCustom: false,
+      sortOrder: 4,
+    },
+    {
+      code: 'TWO_WEEKS',
+      label: 'Two weeks',
+      minNights: 14,
+      maxNights: 14,
+      isCustom: false,
+      sortOrder: 5,
+    },
+    {
+      code: 'ONE_MONTH',
+      label: 'One month',
+      minNights: 30,
+      maxNights: 30,
+      isCustom: false,
+      sortOrder: 6,
+    },
+    {
+      code: 'CUSTOM',
+      label: 'Custom duration',
+      minNights: 1,
+      maxNights: 90,
+      isCustom: true,
+      sortOrder: 7,
+    },
+  ] as const;
+
+  for (const d of stayDurations) {
+    await prisma.stayDurationConfig.upsert({
+      where: { code: d.code as any },
+      update: {
+        label: d.label,
+        minNights: d.minNights,
+        maxNights: d.maxNights,
+        isCustom: d.isCustom,
+        sortOrder: d.sortOrder,
+        isActive: true,
+      },
+      create: {
+        code: d.code as any,
+        label: d.label,
+        minNights: d.minNights,
+        maxNights: d.maxNights,
+        isCustom: d.isCustom,
+        sortOrder: d.sortOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  process.stdout.write('Seeding successfully completed.\n');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seeding error:', e);
+    process.stderr.write(`Seeding error: ${String(e)}\n`);
     process.exit(1);
   })
   .finally(async () => {

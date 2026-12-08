@@ -62,56 +62,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
                 const Spacer(),
-                // Mode Toggle Pill
-                GestureDetector(
-                  onTap: () {
-                    final nextType =
-                        isStudent ? TenantType.family : TenantType.student;
+                // 4-Category Mode Switcher
+                PopupMenuButton<TenantType>(
+                  initialValue: authState.currentTenantType,
+                  onSelected: (TenantType nextType) {
                     ref.read(authProvider.notifier).switchTenantType(nextType);
                   },
+                  itemBuilder: (context) => TenantType.values
+                      .map(
+                        (cat) => PopupMenuItem<TenantType>(
+                          value: cat,
+                          child: Text(cat.label),
+                        ),
+                      )
+                      .toList(),
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: isStudent
                           ? AppTheme.studentsOnlyBg
-                          : AppTheme.familiesOnlyBg,
-                      borderRadius: BorderRadius.circular(20),
+                          : authState.currentTenantType == TenantType.family
+                              ? AppTheme.familiesOnlyBg
+                              : Colors.teal.shade50,
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isStudent
                             ? AppTheme.studentsOnlyText
-                            : AppTheme.familiesOnlyText,
+                            : authState.currentTenantType == TenantType.family
+                                ? AppTheme.familiesOnlyText
+                                : Colors.teal.shade800,
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          isStudent ? Icons.school : Icons.family_restroom,
-                          size: 14,
-                          color: isStudent
-                              ? AppTheme.studentsOnlyText
-                              : AppTheme.familiesOnlyText,
-                        ),
-                        const SizedBox(width: 4),
                         Text(
-                          isStudent ? 'Student Mode' : 'Family Mode',
+                          authState.currentTenantType.label,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: isStudent
                                 ? AppTheme.studentsOnlyText
-                                : AppTheme.familiesOnlyText,
+                                : authState.currentTenantType == TenantType.family
+                                    ? AppTheme.familiesOnlyText
+                                    : Colors.teal.shade900,
                           ),
                         ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.swap_horiz,
-                          size: 14,
-                          color: isStudent
-                              ? AppTheme.studentsOnlyText
-                              : AppTheme.familiesOnlyText,
-                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.expand_more, size: 14),
                       ],
                     ),
                   ),

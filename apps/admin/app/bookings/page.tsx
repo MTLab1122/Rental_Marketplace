@@ -39,7 +39,7 @@ export default function AdminBookingsPage() {
       case 'EXPIRED':
         return 'bg-rose-500/20 text-rose-400 border-rose-500/30';
       case 'DISPUTED':
-        return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
+        return 'bg-rose-500/20 text-rose-300 border-rose-500/30';
       default:
         return 'bg-slate-700 text-slate-300 border-slate-600';
     }
@@ -122,7 +122,7 @@ export default function AdminBookingsPage() {
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusColor(b.status)}`}
+                          className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border ${getStatusColor(b.status)}`}
                         >
                           {b.status}
                         </span>

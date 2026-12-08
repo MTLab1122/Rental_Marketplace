@@ -99,7 +99,7 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-navy-900">Student Portal</span>
                 {tenantType === TenantType.STUDENT && (
-                  <span className="text-student-text text-xs font-black">✓ Active</span>
+                  <span className="text-student-text text-xs font-black">Active</span>
                 )}
               </div>
               <p className="text-xs text-navy-600 leading-relaxed">
@@ -119,7 +119,7 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-navy-900">Family Portal</span>
                 {tenantType === TenantType.FAMILY && (
-                  <span className="text-family-text text-xs font-black">✓ Active</span>
+                  <span className="text-family-text text-xs font-black">Active</span>
                 )}
               </div>
               <p className="text-xs text-navy-600 leading-relaxed">

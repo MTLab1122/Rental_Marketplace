@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { getAdminSettings, updateAdminSetting } from '../../lib/api';
+import AdminModalPresence from '../../components/AdminModalPresence';
 
 export default function SettingsManagementPage() {
   const [settings, setSettings] = useState<any[]>([]);
@@ -59,7 +60,7 @@ export default function SettingsManagementPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <span>⚙️</span> Platform Runtime Configuration
+            Platform Runtime Configuration
           </h1>
           <p className="text-sm text-slate-400">
             System thresholds, Peshawar boundary parameters, rate limits, and verification
@@ -126,66 +127,68 @@ export default function SettingsManagementPage() {
       </div>
 
       {/* Edit Setting Modal */}
-      {editingKey && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
-            <h3 className="font-bold text-lg text-white">Modify Configuration</h3>
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
-                  Key
-                </label>
-                <input
-                  type="text"
-                  disabled
-                  value={editingKey}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-sky-400 font-mono"
-                />
+      <AdminModalPresence open={!!editingKey}>
+        {editingKey && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+              <h3 className="font-bold text-lg text-white">Modify Configuration</h3>
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
+                    Key
+                  </label>
+                  <input
+                    type="text"
+                    disabled
+                    value={editingKey}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-sky-400 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
+                    Value (JSON or Primitive)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-emerald-400 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
+                    Description
+                  </label>
+                  <input
+                    type="text"
+                    value={editDesc}
+                    onChange={(e) => setEditDesc(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
-                  Value (JSON or Primitive)
-                </label>
-                <textarea
-                  rows={4}
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-emerald-400 focus:outline-none focus:border-sky-500"
-                />
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  onClick={() => setEditingKey(null)}
+                  className="px-4 py-2 text-sm text-slate-400 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveEdit}
+                  disabled={saving}
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-semibold transition"
+                >
+                  {saving ? 'Saving...' : 'Save Configuration'}
+                </button>
               </div>
-
-              <div>
-                <label className="text-xs font-semibold uppercase text-slate-400 block mb-1">
-                  Description
-                </label>
-                <input
-                  type="text"
-                  value={editDesc}
-                  onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setEditingKey(null)}
-                className="px-4 py-2 text-sm text-slate-400 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveEdit}
-                disabled={saving}
-                className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-sm font-semibold transition"
-              >
-                {saving ? 'Saving...' : 'Save Configuration'}
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModalPresence>
     </div>
   );
 }

@@ -80,8 +80,9 @@ export default function BookingPaymentPage() {
       if (intent?.redirectUrl) {
         window.location.href = intent.redirectUrl;
       } else {
-        alert('Gateway intent generated. Sandbox simulation active.');
-        router.push(`/bookings/${bookingId}`);
+        setError(
+          'Live payment gateway redirect is not configured yet. Please use bank/wallet transfer slip verification or configure production gateway credentials.',
+        );
       }
     } catch (err: any) {
       setError(err.message || 'Failed to initialize gateway payment');

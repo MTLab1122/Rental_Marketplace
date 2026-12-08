@@ -3,8 +3,12 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ShieldCheckIcon, CheckIcon } from '../../components/Icons';
+import { submitPrivacyDeletionRequest } from '../../lib/onboarding/privacy';
+import { validateEmailAddress } from '../../lib/onboarding/validation';
+import { useAuth } from '../../lib/auth-context';
 
 export default function DataDeletionPage() {
+  const { token } = useAuth();
   const [formData, setFormData] = useState({
     fullName: '',
     emailOrPhone: '',
@@ -18,8 +22,9 @@ export default function DataDeletionPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [ticketId, setTicketId] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Bot honeypot check
@@ -27,15 +32,29 @@ export default function DataDeletionPage() {
       return;
     }
 
-    if (!formData.confirmed) {
-      alert('Please confirm that you understand account data deletion is irreversible.');
+    const emailErr = validateEmailAddress(formData.emailOrPhone);
+    if (emailErr) {
+      setErrorMsg(emailErr);
       return;
     }
 
+    if (!formData.confirmed) {
+      setErrorMsg('Please confirm that you understand data deletion cannot be undone.');
+      return;
+    }
+
+    setErrorMsg(null);
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setTicketId(`DEL-${Math.floor(100000 + Math.random() * 900000)}`);
+    try {
+      const res = await submitPrivacyDeletionRequest(
+        {
+          email: formData.emailOrPhone.trim(),
+          scope: formData.reason,
+          reason: formData.notes.trim() || undefined,
+        },
+        token,
+      );
+      setTicketId(res.referenceNumber);
       setSubmitted(true);
       setFormData({
         fullName: '',
@@ -46,7 +65,11 @@ export default function DataDeletionPage() {
         confirmed: false,
         hp_data_confirm: '',
       });
-    }, 600);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit deletion request.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -107,7 +130,7 @@ export default function DataDeletionPage() {
 
       {submitted ? (
         <div className="p-8 bg-emerald-50 border border-emerald-200 rounded-xl space-y-4 text-center">
-          <div className="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto text-xl font-bold">
+          <div className="w-12 h-12 rounded-lg bg-emerald-600 text-white flex items-center justify-center mx-auto text-xl font-bold">
             <CheckIcon className="w-6 h-6" />
           </div>
           <h2 className="text-xl font-bold text-emerald-950">Data Deletion Request Received</h2>
@@ -131,6 +154,14 @@ export default function DataDeletionPage() {
           onSubmit={handleSubmit}
           className="bg-white rounded-xl border border-navy-200 p-8 shadow-xs space-y-6"
         >
+          {errorMsg && (
+            <p
+              role="alert"
+              className="text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-md p-3"
+            >
+              {errorMsg}
+            </p>
+          )}
           {/* Honeypot */}
           <input
             type="text"
@@ -167,15 +198,15 @@ export default function DataDeletionPage() {
                 htmlFor="del_emailOrPhone"
                 className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
               >
-                Registered Email or Phone *
+                Registered Email Address *
               </label>
               <input
                 id="del_emailOrPhone"
-                type="text"
+                type="email"
                 required
                 value={formData.emailOrPhone}
                 onChange={(e) => setFormData({ ...formData, emailOrPhone: e.target.value })}
-                placeholder="e.g. 03001234567 or user@example.pk"
+                placeholder="e.g. user@example.pk"
                 className="w-full text-sm p-3 border border-navy-200 rounded-md focus:outline-none focus:ring-2 focus:ring-peshawar-500"
               />
             </div>
@@ -187,15 +218,14 @@ export default function DataDeletionPage() {
                 htmlFor="del_cnic"
                 className="block text-xs font-bold text-navy-700 uppercase tracking-wider mb-1"
               >
-                NADRA CNIC Number *
+                Optional Account Reference
               </label>
               <input
                 id="del_cnic"
                 type="text"
-                required
                 value={formData.cnicNumber}
                 onChange={(e) => setFormData({ ...formData, cnicNumber: e.target.value })}
-                placeholder="17301-XXXXXXX-X (Required for identity matching)"
+                placeholder="Optional booking or landlord verification reference"
                 className="w-full text-sm p-3 border border-navy-200 rounded-md focus:outline-none focus:ring-2 focus:ring-peshawar-500"
               />
             </div>

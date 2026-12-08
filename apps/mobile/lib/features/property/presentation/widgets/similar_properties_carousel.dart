@@ -22,7 +22,7 @@ class SimilarPropertiesCarousel extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            '🏘️ Similar Properties',
+            'Similar Properties',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
         ),
@@ -83,7 +83,7 @@ class SimilarPropertiesCarousel extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '📍 ${prop.localityName}',
+                              prop.localityName,
                               style: const TextStyle(fontSize: 10, color: Colors.black54),
                             ),
                             const SizedBox(height: 4),

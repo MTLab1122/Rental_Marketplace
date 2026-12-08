@@ -3,10 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getReceiptByNumber } from '../../../lib/api';
+import { useAuth } from '../../../lib/auth-context';
 
 export default function ReceiptPage() {
   const params = useParams();
   const receiptNumber = params['number'] as string;
+  const { token } = useAuth();
 
   const [receipt, setReceipt] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -15,12 +17,14 @@ export default function ReceiptPage() {
   useEffect(() => {
     if (receiptNumber) {
       setLoading(true);
-      getReceiptByNumber(receiptNumber)
+      const authToken =
+        token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+      getReceiptByNumber(receiptNumber, authToken || undefined)
         .then(setReceipt)
         .catch((err: any) => setError(err.message || 'Failed to load receipt'))
         .finally(() => setLoading(false));
     }
-  }, [receiptNumber]);
+  }, [receiptNumber, token]);
 
   if (loading) {
     return (

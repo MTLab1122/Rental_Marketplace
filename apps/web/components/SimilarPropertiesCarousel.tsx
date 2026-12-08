@@ -52,13 +52,13 @@ export default function SimilarPropertiesCarousel({
 
   if (loading) {
     return (
-      <div className="py-6 space-y-3">
-        <div className="h-5 bg-navy-100 rounded w-40 animate-pulse" />
-        <div className="flex gap-4 overflow-x-auto pb-2">
+      <div className="py-6 space-y-3" data-motion-reveal>
+        <div className="motion-skeleton h-5 rounded w-40" />
+        <div className="motion-stagger flex gap-4 overflow-x-auto pb-2">
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="w-64 h-48 bg-navy-50 rounded-m3-md border border-navy-100 animate-pulse flex-shrink-0"
+              className="motion-skeleton w-64 h-48 rounded-m3-md border border-navy-100 flex-shrink-0"
             />
           ))}
         </div>
@@ -69,7 +69,7 @@ export default function SimilarPropertiesCarousel({
   if (items.length === 0) return null;
 
   return (
-    <div className="py-6 space-y-4">
+    <div className="py-6 space-y-4" data-motion-reveal>
       <div className="flex items-center justify-between">
         <h3 className="font-extrabold text-navy-950 text-base flex items-center gap-2">
           Similar Properties You Might Like
@@ -77,16 +77,16 @@ export default function SimilarPropertiesCarousel({
         <span className="text-xs text-navy-500 font-medium">Scroll to explore</span>
       </div>
 
-      <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
+      <div className="motion-stagger flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
         {items.map((item, idx) => {
           const prop = item.property;
-          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.jpg';
+          const imageUrl = prop.images?.[0]?.url || '/placeholder-property.svg';
           const rentFormatted = Number(prop.monthlyRentPkr).toLocaleString('en-PK');
 
           return (
             <div
               key={prop.id}
-              className="w-64 flex-shrink-0 bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
+              className="motion-card w-64 flex-shrink-0 bg-white rounded-m3-md border border-navy-100 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="relative aspect-[16/10] bg-navy-100">

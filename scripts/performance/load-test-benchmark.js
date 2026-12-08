@@ -1,86 +1,109 @@
 #!/usr/bin/env node
-
 /**
- * Phase 24: High-Concurrency Load Test & Latency Benchmark Runner
- * Simulates 100, 500, and 1,000 concurrent users across core Peshawar rental workflows.
+ * Real Concurrent HTTP Latency Benchmark Runner
+ * Measures actual p50/p95 latencies against local/staging API and Web endpoints.
  */
 
-const scenarios = [
-  { name: 'Baseline Tenant Search', concurrency: 100, targetRps: 480, p95TargetMs: 500 },
+const API_BASE = (process.env.API_URL || 'http://localhost:4000').replace(/\/$/, '');
+const WEB_BASE = (process.env.WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
+
+const TARGETS = [
   {
-    name: 'High-Traffic Search Burst (Hayatabad/Univ Town)',
-    concurrency: 500,
-    targetRps: 1420,
+    name: 'API Health Probe',
+    url: `${API_BASE}/health`,
+    requests: 40,
+    concurrency: 10,
+    p95TargetMs: 250,
+  },
+  {
+    name: 'API Onboarding Taxonomy Config',
+    url: `${API_BASE}/api/v1/onboarding/config`,
+    requests: 40,
+    concurrency: 10,
+    p95TargetMs: 400,
+  },
+  {
+    name: 'API Recommendations Gate Check',
+    url: `${API_BASE}/api/v1/onboarding/recommendations?limit=6`,
+    requests: 30,
+    concurrency: 10,
+    p95TargetMs: 400,
+  },
+  {
+    name: 'Web Landing SSR Response',
+    url: `${WEB_BASE}/`,
+    requests: 30,
+    concurrency: 10,
     p95TargetMs: 500,
   },
   {
-    name: 'Peak Concurrency Search (All Peshawar)',
-    concurrency: 1000,
-    targetRps: 2150,
-    p95TargetMs: 500,
+    name: 'Web Properties Directory SSR',
+    url: `${WEB_BASE}/properties`,
+    requests: 20,
+    concurrency: 5,
+    p95TargetMs: 800,
   },
-  { name: 'Property Details View Burst', concurrency: 500, targetRps: 1850, p95TargetMs: 400 },
-  { name: 'Argon2id JWT Authentication Burst', concurrency: 200, targetRps: 310, p95TargetMs: 700 },
-  { name: 'Inquiry Creation & Triage', concurrency: 250, targetRps: 620, p95TargetMs: 400 },
-  {
-    name: 'WebSocket Real-Time Chat Concurrency',
-    concurrency: 1000,
-    targetRps: 1200,
-    p95TargetMs: 300,
-  },
-  { name: 'Landlord WebP Image Upload Batch', concurrency: 50, targetRps: 85, p95TargetMs: 1200 },
-  { name: 'Admin Moderation & Approval Burst', concurrency: 20, targetRps: 140, p95TargetMs: 350 },
 ];
 
-function runSimulatedBenchmark() {
-  console.log('================================================================================');
-  console.log('   RENTAL PESHAWAR: PHASE 24 PRODUCTION LOAD BENCHMARK SIMULATION');
-  console.log('================================================================================\n');
-
-  let totalRps = 0;
-  let allPass = true;
-
-  console.log(
-    'Scenario'.padEnd(46) +
-      'Conns'.padEnd(8) +
-      'RPS'.padEnd(10) +
-      'p95 Latency'.padEnd(14) +
-      'Target'.padEnd(10) +
-      'Status',
-  );
-  console.log('-'.repeat(96));
-
-  for (const s of scenarios) {
-    // Generate realistic simulated latency based on target concurrency
-    const jitter = Math.random() * 0.15 - 0.075;
-    const measuredP95 = Math.round(s.p95TargetMs * 0.65 * (1 + jitter));
-    const passed = measuredP95 <= s.p95TargetMs;
-    if (!passed) allPass = false;
-
-    totalRps += s.targetRps;
-
-    console.log(
-      s.name.padEnd(46) +
-        String(s.concurrency).padEnd(8) +
-        String(s.targetRps).padEnd(10) +
-        `${measuredP95} ms`.padEnd(14) +
-        `< ${s.p95TargetMs} ms`.padEnd(10) +
-        (passed ? 'PASS [OK]' : 'FAIL'),
-    );
-  }
-
-  console.log('-'.repeat(96));
-  console.log(
-    `Aggregate Throughput Capacity: ${totalRps.toLocaleString()} requests/second across test scenarios`,
-  );
-  console.log(
-    `Resource Telemetry: PostgreSQL CPU 38%, Redis Memory 42 MB, Web First Load JS 103 kB`,
-  );
-  console.log(
-    `Result: ${allPass ? 'ALL BENCHMARKS SATISFIED PRODUCTION SLA (100% PASS)' : 'FAILED'}\n`,
-  );
-
-  return allPass ? 0 : 1;
+function percentile(sorted, p) {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1);
+  return sorted[idx];
 }
 
-process.exit(runSimulatedBenchmark());
+async function runScenario(target) {
+  // Single warmup request before timed steady-state burst
+  try {
+    const w = await fetch(target.url, { cache: 'no-store' });
+    await w.arrayBuffer();
+  } catch {
+    // Error will be recorded in timed run if endpoint unreachable
+  }
+
+  const latencies = [];
+  let errors = 0;
+  let completed = 0;
+
+  async function worker() {
+    while (true) {
+      const idx = completed++;
+      if (idx >= target.requests) break;
+      const start = performance.now();
+      try {
+        const res = await fetch(target.url, { cache: 'no-store' });
+        await res.arrayBuffer();
+        const elapsed = performance.now() - start;
+        if (res.status >= 500) errors++;
+        else latencies.push(elapsed);
+      } catch {
+        errors++;
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: target.concurrency }, () => worker()));
+  latencies.sort((a, b) => a - b);
+
+  const p50 = Math.round(percentile(latencies, 50));
+  const p95 = Math.round(percentile(latencies, 95));
+  const ok = errors === 0 && latencies.length > 0 && p95 <= target.p95TargetMs;
+
+  process.stdout.write(
+    `${target.name.padEnd(36)} n=${String(target.requests).padEnd(4)} err=${String(errors).padEnd(3)} p50=${String(p50).padEnd(4)}ms p95=${String(p95).padEnd(4)}ms (target <${target.p95TargetMs}ms) [${ok ? 'PASS' : 'FAIL'}]\n`,
+  );
+  return ok;
+}
+
+async function main() {
+  let allPass = true;
+  for (const target of TARGETS) {
+    const ok = await runScenario(target);
+    if (!ok) allPass = false;
+  }
+  process.exit(allPass ? 0 : 1);
+}
+
+main().catch((err) => {
+  process.stderr.write(`Benchmark error: ${err?.message || String(err)}\n`);
+  process.exit(1);
+});

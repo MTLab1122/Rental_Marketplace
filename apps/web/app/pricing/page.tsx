@@ -38,21 +38,21 @@ export default function PricingPage() {
     {
       id: 'PRO',
       name: 'Pro Landlord',
-      badge: 'Most Popular',
+      badge: 'Standard Pro',
       badgeColor: 'bg-peshawar-50 text-peshawar-700 border-peshawar-200',
       description:
-        'Built for active landlords with multiple properties across Hayatabad, Town, and City.',
+        'Built for active landlords with multiple properties across Hayatabad, University Town, and Cantt.',
       monthlyPrice: 3500,
       annualPrice: 35000,
       features: [
         'Up to 8 active property listings',
-        'Priority verification (Under 2 hours)',
-        'Verified Landlord Trust Badge',
-        '2 Free Featured Listing boosts / month',
-        'Instant WhatsApp lead notifications',
-        'Tenant credit & history verification',
-        'Standard digital lease signing',
-        'Priority phone & WhatsApp support',
+        'Prioritized review queue placement',
+        'Verified Landlord Trust Badge (subject to document review)',
+        '2 Featured Listing boosts / month',
+        'Lead notifications & inquiry dashboard',
+        'Tenant screening & review controls',
+        'Standard digital lease record',
+        'Support ticket & phone escalation access',
       ],
       notIncluded: ['Bulk CSV property import', 'Dedicated account manager'],
       ctaText: 'Upgrade to Pro',
@@ -70,8 +70,8 @@ export default function PricingPage() {
       annualPrice: 95000,
       features: [
         'Up to 35 active property or hostel listings',
-        'Instant moderation bypass (trusted status)',
-        '10 Free Featured Listing boosts / month',
+        'Dedicated account review queue (all listings still require moderation)',
+        '10 Featured Listing boosts / month',
         'Locality sponsorship discounts',
         'Bulk CSV listing upload & API access',
         'Multi-agent team seats (3 sub-accounts)',
@@ -105,8 +105,8 @@ export default function PricingPage() {
           <div className="mt-6 inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 rounded-md text-sm font-semibold">
             <ShieldCheckIcon className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>
-              <strong>100% Free for Tenants:</strong> Zero search charges, zero contact fees, and
-              zero commission on any booking.
+              <strong>Free Discovery for Renters:</strong> Search and browse verified properties at
+              no platform discovery charge.
             </span>
           </div>
 
